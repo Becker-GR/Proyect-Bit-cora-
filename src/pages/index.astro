@@ -9,6 +9,16 @@ import Snackbar from '../components/Snackbar.astro';
 
 const titulo = "Bitácora | Soporte Técnico"
 const subtitulo = "Registro & Soporte de Mantenimientos de Stock."
+
+import { obtenerSesion } from '../lib/supabase';
+
+const user = await obtenerSesion(Astro.cookies);
+if (!user) {
+	return Astro.redirect('/login')
+}
+
+const nombreUsuario = user.user_metadata?.nombre || user.email?.split('@')[0] || 'Admin TI';
+const puestoUsuario = user.user_metadata?.puesto || 'Soporte Técnico';
 ---
 
 <!doctype html>
@@ -24,7 +34,7 @@ const subtitulo = "Registro & Soporte de Mantenimientos de Stock."
 
 	<body class="overflow-x-hidden" >
 		<div id="layout-wrapper" class="bg-linear-to-br bg-[#0e1727] via-cyan-500 text-slate-100 min-h-screen p-4">
-			<SidebarIzquierdo />
+			<SidebarIzquierdo nombre={nombreUsuario} puesto={puestoUsuario} />
 
 			<SidebarDerecho />
 			

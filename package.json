@@ -17,6 +17,7 @@
     "@astrojs/sitemap": "^3.7.4",
     "@astrojs/vercel": "^11.0.22",
     "@iconify-json/lucide": "^1.2.150",
+    "@neondatabase/serverless": "^1.2.1",
     "@supabase/supabase-js": "^2.119.2",
     "@tailwindcss/vite": "^4.3.3",
     "astro": "^7.4.5",

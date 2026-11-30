@@ -332,7 +332,7 @@ btnConfirmar?.addEventListener('click', async () => {
 		}
 	};
 
-	const llenarTarjeta = (objetivo: ParentNode, evidenciaUrl?: string | null) => {
+	const llenarTarjeta = (objetivo: ParentNode, evidenciaUrl?: string | null, perfilTecnico?: string | null) => {
 		const setSlot = (slot: string, texto: string) => {
 			const el = objetivo.querySelector(`[data-slot="${slot}"]`);
 			if (el) el.textContent = texto;
@@ -347,6 +347,22 @@ btnConfirmar?.addEventListener('click', async () => {
 		setSlot('serie', registro.serie);
 		setSlot('tipoServicio', registro.tipoServicio);
 		setSlot('estatusTexto', registro.estatus);
+		if (perfilTecnico) setSlot('perfilTecnico', perfilTecnico);
+
+		const tipoLower = registro.tipoEquipo.toLowerCase().trim();
+		const claveEquipo = tipoLower.includes('laptop')
+			? 'laptop'
+			: tipoLower.includes('servidor')
+			? 'servidor'
+			: tipoLower.includes('impresora')
+			? 'impresora'
+			: tipoLower.includes('otro')
+			? 'otro'
+			: 'pc';
+
+		objetivo.querySelectorAll<HTMLElement>('[data-equipo-icon]').forEach((icono) => {
+			icono.classList.toggle('hidden', icono.dataset.equipoIcon !== claveEquipo);
+		});
 
 		const estatusKey = registro.estatus.toLowerCase().trim();
 		const estilo = estilosEstatus[estatusKey] || estilosEstatus['concluido'];
@@ -382,7 +398,10 @@ btnConfirmar?.addEventListener('click', async () => {
 	formData.append('serie', registro.serie);
 	formData.append('tipoServicio', registro.tipoServicio);
 	formData.append('estatus', registro.estatus);
-	formData.append('perfilTecnico', 'Admin TI');
+	if (!tarjetaEnEdicion) {
+		const tecnicoActual = document.getElementById('perfil-nombre-usuario')?.textContent?.trim() || 'Admin TI';
+		formData.append('perfilTecnico', tecnicoActual);
+	}
 
 	const archivoFoto = inputFoto?.files?.[0];
 	if (archivoFoto) {
@@ -407,7 +426,7 @@ btnConfirmar?.addEventListener('click', async () => {
 			const resData = await res.json();
 			if (!res.ok) throw new Error(resData.error || 'Error al actualizar');
 
-			llenarTarjeta(tarjetaEnEdicion, resData.data?.evidencia_url);
+			llenarTarjeta(tarjetaEnEdicion, resData.data?.evidencia_url, resData.data?.perfil_tecnico);
 			tarjetaEnEdicion = null;
 			mostrarSnackbar('Tarjeta actualizada correctamente.', 'editado');
 		} else {
@@ -425,7 +444,7 @@ btnConfirmar?.addEventListener('click', async () => {
 				if (tarjeta && resData.data?.id) {
 					tarjeta.dataset.id = resData.data.id.toString();
 				}
-				llenarTarjeta(clone, resData.data?.evidencia_url);
+				llenarTarjeta(clone, resData.data?.evidencia_url, resData.data?.perfil_tecnico);
 				contenedor.prepend(clone);
 				mostrarSnackbar('Tarjeta guardada correctamente en Supabase.', 'exito');
 			}

@@ -1,7 +1,24 @@
-import type { APIRoute } from 'astro';
-import { supabase } from '../../lib/supabase';
+import type { APIRoute, AstroCookies } from 'astro';
+import { supabase, obtenerSesion } from '../../lib/supabase';
 
-export const GET: APIRoute = async () => {
+const verificarAcceso = async (cookies: AstroCookies) => {
+	const user = await obtenerSesion(cookies);
+	if (!user) {
+		return {
+			user: null,
+			errorResponse: new Response(JSON.stringify({ error: 'No autorizado' }), {
+				status: 401,
+				headers: { 'Content-Type': 'application/json' },
+			}),
+		};
+	}
+	return { user, errorResponse: null };
+};
+
+export const GET: APIRoute = async ({ cookies }) => {
+	const { errorResponse } = await verificarAcceso(cookies);
+	if (errorResponse) return errorResponse;
+
 	const { data, error } = await supabase
 		.from('bitacora')
 		.select('*')
@@ -20,8 +37,11 @@ export const GET: APIRoute = async () => {
 	});
 };
 
-export const POST: APIRoute = async ({ request }) => {
+export const POST: APIRoute = async ({ request, cookies }) => {
 	try {
+		const { user, errorResponse } = await verificarAcceso(cookies);
+		if (errorResponse) return errorResponse;
+
 		const formData = await request.formData();
 
 		const fecha = formData.get('fecha')?.toString() || '';
@@ -33,7 +53,11 @@ export const POST: APIRoute = async ({ request }) => {
 		const serie = formData.get('serie')?.toString() || '';
 		const tipoServicio = formData.get('tipoServicio')?.toString() || '';
 		const estatus = formData.get('estatus')?.toString() || 'Pendiente';
-		const perfilTecnico = formData.get('perfilTecnico')?.toString() || 'Admin TI';
+		const perfilTecnico =
+			user?.user_metadata?.nombre ||
+			user?.email?.split('@')[0] ||
+			formData.get('perfilTecnico')?.toString() ||
+			'Admin TI';
 
 		let evidencia_url: string | null = null;
 		const foto = formData.get('foto') as File | null;
@@ -98,8 +122,11 @@ export const POST: APIRoute = async ({ request }) => {
 	}
 };
 
-export const PUT: APIRoute = async ({ request }) => {
+export const PUT: APIRoute = async ({ request, cookies }) => {
 	try {
+		const { errorResponse } = await verificarAcceso(cookies);
+		if (errorResponse) return errorResponse;
+
 		const formData = await request.formData();
 		const id = formData.get('id');
 
@@ -170,8 +197,11 @@ export const PUT: APIRoute = async ({ request }) => {
 	}
 };
 
-export const DELETE: APIRoute = async ({ request }) => {
+export const DELETE: APIRoute = async ({ request, cookies }) => {
 	try {
+		const { errorResponse } = await verificarAcceso(cookies);
+		if (errorResponse) return errorResponse;
+
 		const { id } = await request.json();
 
 		if (!id) {

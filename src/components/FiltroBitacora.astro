@@ -1,0 +1,208 @@
+---
+import { Icon } from "astro-icon/components";
+---
+
+<!-- Contenedor animado (Acordeón) -->
+<div
+	id="panel-filtros-wrapper"
+	class="grid grid-rows-[0fr] opacity-0 pointer-events-none -mt-2 2xl:-mt-3 transition-all duration-300 ease-out"
+>
+	<div class="overflow-hidden">
+		<!-- Panel desplegable de Filtros -->
+		<div
+			id="panel-filtros"
+			class="flex flex-col gap-3 p-4 rounded-2xl border border-teal-300/50 bg-[#0e1627]/80 backdrop-blur-md shadow-xl"
+		>
+	<div class="flex items-center justify-between border-b border-teal-300/30 pb-2">
+		<span class="text-xs font-bold text-teal-300 uppercase tracking-wider flex items-center gap-1.5">
+			<Icon name="lucide:sliders-horizontal" class="w-3.5 h-3.5" />
+			Filtrar registros
+		</span>
+		<button
+			type="button"
+			id="btn-limpiar-filtros"
+			class="text-xs text-slate-300 hover:text-rose-300 flex items-center gap-1 cursor-pointer transition-colors"
+		>
+			<Icon name="lucide:rotate-ccw" class="w-3.5 h-3.5" />
+			<span>Limpiar filtros</span>
+		</button>
+	</div>
+
+	<div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-5 gap-3">
+		<!-- 1. Estatus -->
+		<div class="flex flex-col gap-1">
+			<label for="filtro-estatus" class="text-[11px] font-semibold text-teal-300/80">Estatus</label>
+			<select id="filtro-estatus" class="w-full px-3 py-1.5 text-xs rounded-xl bg-[#0e1726] text-white border border-teal-300/50 focus:outline-none focus:border-teal-300 cursor-pointer scheme-dark">
+				<option value="">Todos</option>
+				<option value="concluido">Concluidos</option>
+				<option value="en proceso">En proceso</option>
+				<option value="pendiente">Pendiente</option>
+			</select>
+		</div>
+
+		<!-- 2. Tipo de Equipo -->
+		<div class="flex flex-col gap-1">
+			<label for="filtro-equipo" class="text-[11px] font-semibold text-teal-300/80">Tipo de Equipo</label>
+			<select id="filtro-equipo" class="w-full px-3 py-1.5 text-xs rounded-xl bg-[#0e1726] text-white border border-teal-300/50 focus:outline-none focus:border-teal-300 cursor-pointer scheme-dark">
+				<option value="">Todos</option>
+				<option value="laptop">Laptop</option>
+				<option value="pc">PC</option>
+				<option value="servidor">Servidor</option>
+				<option value="impresora">Impresora</option>
+				<option value="otro">Otro</option>
+			</select>
+		</div>
+
+		<!-- 3. Área -->
+		<div class="flex flex-col gap-1">
+			<label for="filtro-area" class="text-[11px] font-semibold text-teal-300/80">Área</label>
+			<select id="filtro-area" class="w-full px-3 py-1.5 text-xs rounded-xl bg-[#0e1726] text-white border border-teal-300/50 focus:outline-none focus:border-teal-300 cursor-pointer scheme-dark">
+				<option value="">Todas</option>
+				<option value="almacén">Almacén</option>
+				<option value="cajas">Cajas</option>
+				<option value="contabilidad">Contabilidad</option>
+				<option value="flotilla">Flotilla</option>
+				<option value="logística">Logística</option>
+				<option value="mesa de control">Mesa de Control</option>
+				<option value="rrhh">RRHH</option>
+				<option value="soporte técnico">Soporte Técnico</option>
+				<option value="ventas">Ventas</option>
+			</select>
+		</div>
+
+		<!-- 4. Sucursal -->
+		<div class="flex flex-col gap-1">
+			<label for="filtro-sucursal" class="text-[11px] font-semibold text-teal-300/80">Sucursal</label>
+			<select id="filtro-sucursal" class="w-full px-3 py-1.5 text-xs rounded-xl bg-[#0e1726] text-white border border-teal-300/50 focus:outline-none focus:border-teal-300 cursor-pointer scheme-dark">
+				<option value="">Todas</option>
+				<option value="209">Suc. 209</option>
+				<option value="suc. constituyentes">Suc. Constituyentes</option>
+				<option value="suc. cedis">Suc. Cedis</option>
+				<option value="suc. r. viejo">Suc. R. Viejo</option>
+				<option value="suc. reg. 99">Suc. Reg. 99</option>
+				<option value="suc. av. colosio">Suc. AV. Colosio</option>
+			</select>
+		</div>
+
+		<!-- 5. Tipo de Servicio -->
+		<div class="flex flex-col gap-1">
+			<label for="filtro-servicio" class="text-[11px] font-semibold text-teal-300/80">Tipo de Servicio</label>
+			<select id="filtro-servicio" class="w-full px-3 py-1.5 text-xs rounded-xl bg-[#0e1726] text-white border border-teal-300/50 focus:outline-none focus:border-teal-300 cursor-pointer scheme-dark">
+				<option value="">Todos</option>
+				<option value="mantenimiento preventivo">Mantenimiento Preventivo</option>
+			</select>
+		</div>
+	</div>
+		</div>
+	</div>
+</div>
+
+<script>
+	const btnToggleFiltros = document.getElementById('btn-toggle-filtros');
+	const panelWrapper = document.getElementById('panel-filtros-wrapper');
+	const btnLimpiarFiltros = document.getElementById('btn-limpiar-filtros');
+	const badgeFiltrosActivos = document.getElementById('badge-filtros-activos');
+	const contenedorRegistros = document.getElementById('contenedor-registros');
+	const inputBuscar = document.getElementById('input-buscar-bitacora') as HTMLInputElement | null;
+	const avisoSinResultados = document.getElementById('sin-resultados-busqueda');
+
+	const normalizar = (texto: string) =>
+		texto.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+
+	const selectEstatus = document.getElementById('filtro-estatus') as HTMLSelectElement | null;
+	const selectEquipo = document.getElementById('filtro-equipo') as HTMLSelectElement | null;
+	const selectArea = document.getElementById('filtro-area') as HTMLSelectElement | null;
+	const selectSucursal = document.getElementById('filtro-sucursal') as HTMLSelectElement | null;
+	const selectServicio = document.getElementById('filtro-servicio') as HTMLSelectElement | null;
+
+	const selectores = [selectEstatus, selectEquipo, selectArea, selectSucursal, selectServicio];
+	let filtrosAbiertos = false;
+
+	// Mostrar / ocultar el panel de filtros con transición suave
+	btnToggleFiltros?.addEventListener('click', () => {
+		filtrosAbiertos = !filtrosAbiertos;
+
+		panelWrapper?.classList.toggle('grid-rows-[1fr]', filtrosAbiertos);
+		panelWrapper?.classList.toggle('opacity-100', filtrosAbiertos);
+		panelWrapper?.classList.toggle('mt-0', filtrosAbiertos);
+
+		panelWrapper?.classList.toggle('grid-rows-[0fr]', !filtrosAbiertos);
+		panelWrapper?.classList.toggle('opacity-0', !filtrosAbiertos);
+		panelWrapper?.classList.toggle('pointer-events-none', !filtrosAbiertos);
+		panelWrapper?.classList.toggle('-mt-2', !filtrosAbiertos);
+		panelWrapper?.classList.toggle('2xl:-mt-3', !filtrosAbiertos);
+	});
+
+	const aplicarFiltros = () => {
+		const fEstatus = selectEstatus?.value.toLowerCase().trim() || '';
+		const fEquipo = selectEquipo?.value.toLowerCase().trim() || '';
+		const fArea = selectArea?.value.toLowerCase().trim() || '';
+		const fSucursal = selectSucursal?.value.toLowerCase().trim() || '';
+		const fServicio = selectServicio?.value.toLowerCase().trim() || '';
+		const termino = normalizar(inputBuscar?.value || '');
+
+		// Contador de filtros activos en el botón
+		const activos = [fEstatus, fEquipo, fArea, fSucursal, fServicio].filter(Boolean).length;
+		if (badgeFiltrosActivos) {
+			badgeFiltrosActivos.textContent = activos.toString();
+			badgeFiltrosActivos.classList.toggle('hidden', activos === 0);
+		}
+
+		const tarjetas = contenedorRegistros?.querySelectorAll<HTMLElement>('.tarjeta-registro');
+		let visibles = 0;
+
+		tarjetas?.forEach((tarjeta) => {
+			const getSlot = (slot: string) =>
+				tarjeta.querySelector(`[data-slot="${slot}"]`)?.textContent?.toLowerCase().trim() || '';
+
+			const coincideEstatus = !fEstatus || getSlot('estatusTexto').includes(fEstatus);
+			const coincideEquipo = !fEquipo || getSlot('tipoEquipo').includes(fEquipo);
+			const coincideArea = !fArea || getSlot('area') === fArea;
+			const coincideSucursal = !fSucursal || getSlot('sucursal').includes(fSucursal);
+			const coincideServicio = !fServicio || getSlot('tipoServicio') === fServicio;
+
+			const textoTarjeta = normalizar(
+				[
+					getSlot('fecha'),
+					getSlot('persona'),
+					getSlot('marcaModelo'),
+					getSlot('serie'),
+					getSlot('perfilTecnico'),
+					getSlot('area'),
+					getSlot('sucursal'),
+					getSlot('tipoEquipo'),
+				].join(' ')
+			);
+			const coincideBusqueda = !termino || textoTarjeta.includes(termino);
+
+			const mostrar =
+				coincideEstatus &&
+				coincideEquipo &&
+				coincideArea &&
+				coincideSucursal &&
+				coincideServicio &&
+				coincideBusqueda;
+
+			tarjeta.classList.toggle('hidden', !mostrar);
+			if (mostrar) visibles++;
+		});
+
+		const totalTarjetas = tarjetas?.length || 0;
+		avisoSinResultados?.classList.toggle('hidden', totalTarjetas === 0 || visibles > 0);
+	};
+
+	selectores.forEach((sel) => sel?.addEventListener('change', aplicarFiltros));
+	inputBuscar?.addEventListener('input', aplicarFiltros);
+
+	btnLimpiarFiltros?.addEventListener('click', () => {
+		selectores.forEach((sel) => {
+			if (sel) sel.value = '';
+		});
+		if (inputBuscar) inputBuscar.value = '';
+		aplicarFiltros();
+	});
+
+	// Re-aplicar filtro si se agrega o edita una tarjeta nueva
+	window.addEventListener('actualizar-metricas', aplicarFiltros);
+</script>
+

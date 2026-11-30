@@ -1,6 +1,12 @@
 ---
 import '../styles/global.css';
 import { Icon } from 'astro-icon/components';
+import { obtenerSesion } from '../lib/supabase';
+
+const user = await obtenerSesion(Astro.cookies);
+if (user) {
+	return Astro.redirect('/');
+}
 
 const titulo = "Iniciar Sesión | Soporte Técnico";
 ---
@@ -17,7 +23,7 @@ const titulo = "Iniciar Sesión | Soporte Técnico";
 	</head>
 
 	<body class="overflow-x-hidden">
-		<div class="bg-linear-to-br bg-[#0e1727] via-cyan-500 text-slate-100 min-h-screen flex items-center justify-center p-4">
+		<div class="bg-linear-to-br bg-[#0e1727] via-cyan-400 text-slate-100 min-h-screen flex items-center justify-center p-4">
 			<div class="w-full max-w-md bg-[#0e1726]/40 border border-teal-300/70 rounded-2xl shadow-2xl shadow-black/70 p-6 sm:p-8 backdrop-blur-sm relative overflow-hidden">
 				
 				<!-- Detalle de luz ambiental decorativo -->
@@ -44,17 +50,17 @@ const titulo = "Iniciar Sesión | Soporte Técnico";
 					
 					<!-- Campo Usuario -->
 					<div class="flex flex-col gap-1.5">
-						<label for="input-usuario" class="text-[13px] font-semibold text-slate-300">Usuario</label>
+						<label for="input-email" class="text-[13px] font-semibold text-slate-300">Correo Electronico</label>
 						<div class="relative">
-							<Icon name="lucide:user" is:inline class="w-4 h-4 text-teal-300 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+							<Icon name="lucide:mail" is:inline class="w-4 h-4 text-teal-300 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
 							<input
-								type="text"
-								id="input-usuario"
-								name="usuario"
+								type="email"
+								id="input-email"
+								name="email"
 								required
-								autocomplete="username"
-								placeholder="Ej. guest"
-								class="w-full pl-9 pr-3 py-2 text-[13px] rounded-xl bg-[#0e1727]/40 text-white placeholder:text-slate-400 border border-teal-300/50 focus:border-teal-300 focus:outline-none transition-colors"
+								autocomplete="email"
+								placeholder="guest@example.com"
+								class="w-full pl-9 pr-3 py-2 text-[13px] rounded-xl bg-[#0e1727]/40 text-white placeholder:text-slate-400 border border-teal-300/50 focus:border-teal-300 focus:outline-none transition-colors focus:ring-2 focus:ring-teal-300/30"
 							/>
 						</div>
 					</div>
@@ -71,7 +77,7 @@ const titulo = "Iniciar Sesión | Soporte Técnico";
 								required
 								autocomplete="current-password"
 								placeholder="••••••••"
-								class="w-full pl-9 pr-10 py-2 text-[14px] rounded-xl bg-[#0e1727]/40 text-white placeholder:text-slate-400 border border-teal-300/50 focus:border-teal-300 focus:outline-none transition-colors"
+								class="w-full pl-9 pr-10 py-2 text-[14px] rounded-xl bg-[#0e1727]/40 text-white placeholder:text-slate-400 border border-teal-300/50 focus:border-teal-300 focus:outline-none transition-colors focus:ring-2 focus:ring-teal-300/30"
 							/>
 							<button
 								type="button"
@@ -99,7 +105,6 @@ const titulo = "Iniciar Sesión | Soporte Técnico";
 			</div>
 		</div>
 
-		<!-- Script para interactividad visual (mostrar/ocultar contraseña) -->
 		<script>
 			const btnToggle = document.getElementById('btn-toggle-password');
 			const inputPassword = document.getElementById('input-password') as HTMLInputElement | null;
@@ -112,6 +117,54 @@ const titulo = "Iniciar Sesión | Soporte Técnico";
 				inputPassword.type = esPassword ? 'text' : 'password';
 				ojoAbierto?.classList.toggle('hidden', !esPassword);
 				ojoCerrado?.classList.toggle('hidden', esPassword);
+			});
+
+const formLogin = document.getElementById('form-login') as HTMLFormElement | null;
+			const inputEmail = document.getElementById('input-email') as HTMLInputElement | null;
+			const alertaError = document.getElementById('alerta-error');
+			const mensajeError = document.getElementById('mensaje-error');
+			const btnSubmit = document.getElementById('btn-submit') as HTMLButtonElement | null;
+			const textoSubmit = document.getElementById('texto-submit');
+
+			const mostrarError = (mensaje: string) => {
+				if (mensajeError) mensajeError.textContent = mensaje;
+				alertaError?.classList.remove('hidden');
+				alertaError?.classList.add('flex');
+			};
+
+			formLogin?.addEventListener('submit', async (e) => {
+				e.preventDefault();
+
+				alertaError?.classList.add('hidden');
+				alertaError?.classList.remove('flex');
+				if (btnSubmit) btnSubmit.disabled = true;
+				if (textoSubmit) textoSubmit.textContent = 'Verificando...';
+
+				try {
+					const res = await fetch('/api/auth/login', {
+						method: 'POST',
+						headers: { 'Content-Type': 'application/json' },
+						body: JSON.stringify({
+							email: inputEmail?.value ||'',
+							password: inputPassword?.value || '',
+						}),
+					});
+
+					const data = await res.json();
+
+					if (!res.ok) {
+						mostrarError(data.error || 'Correo o contraseña son incorrectos');
+						if (btnSubmit) btnSubmit.disabled = false;
+						if (textoSubmit) textoSubmit.textContent = 'Iniciar Sesión';
+						return;
+					}
+
+					window.location.href = '/';
+				} catch {
+					mostrarError('No se pudo conectar con el servidor.');
+					if (btnSubmit) btnSubmit.disabled = false;
+					if (textoSubmit) textoSubmit.textContent = 'Iniciar Sesión';
+				}
 			});
 		</script>
 	</body>

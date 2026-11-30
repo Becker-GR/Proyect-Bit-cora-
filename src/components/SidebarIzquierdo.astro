@@ -1,5 +1,12 @@
 ---
 import { Icon } from 'astro-icon/components';
+
+interface Props {
+	nombre?: string;
+	puesto?: string;
+}
+
+const { nombre = 'Admin TI', puesto = 'Soporte Técnico' } = Astro.props;
 ---
 
 <!-- Botón flotante para desplegar el menú -->
@@ -48,8 +55,8 @@ import { Icon } from 'astro-icon/components';
 					</div>
 
 					<div class="overflow-hidden">
-						<p class="text-xs font-bold text-white truncate">Admin TI</p>
-						<p class="text-[10px] text-teal-300/70 truncate">Soporte Técnico</p>
+						<p id="perfil-nombre-usuario" class="text-[15px] font-bold text-white truncate">{nombre}</p>
+						<p class="text-[11px] text-teal-300/70 truncate">{puesto}</p>
 					</div>
 				</div>
 
@@ -64,24 +71,67 @@ import { Icon } from 'astro-icon/components';
 					<Icon name="lucide:circle-help" class="w-4 h-4 text-teal-300" />
 					<span>FAQ</span>
 				</button>
+
+				<div class="h-px bg-teal-300/30 my-0.5"></div>
+
+				<button
+					type="button"
+					id="btn-cerrar-sesion"
+					class="w-full flex items-center gap-2.5 px-2.5 py-1.5 text-xs text-rose-300 hover:text-rose-200 hover:bg-rose-500/15 rounded-xl transition-colors cursor-pointer text-left duration-200 hover:scale-105 active:scale-95"
+				>
+					<Icon name="lucide:log-out" class="w-4 h-4 text-rose-400" />
+					<span>Cerrar sesión</span>
+				</button>
 			</div>
 		</details>
-
-		<div class="relative">
-			<Icon name="lucide:search" class="w-4 h-4 text-teal-300 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-			<input
-				type="search"
-				placeholder="Buscar"
-				class="w-full pl-9 pr-3 py-1 text-sm rounded-2xl bg-[#0e1727] text-white placeholder:text-slate-400 border border-teal-300/50 focus:outline-none focus:border-teal-300"
-			/>
-		</div>
 	</nav>
 </aside>
+
+<!-- Modal de Confirmación (Cerrar Sesión) -->
+<div
+	id="confirmar-logout"
+	class="fixed inset-0 z-110 flex items-center justify-center bg-black/60 backdrop-blur-md opacity-0 pointer-events-none transition-all duration-300 p-4"
+	role="alertdialog"
+>
+	<div
+		id="confirmar-logout-contenido"
+		class="relative w-full max-w-sm bg-[#0e1726]/95 border border-rose-400/60 rounded-2xl shadow-2xl shadow-rose-950/80 p-6 text-white scale-95 transition-transform duration-300 flex flex-col items-center text-center gap-4 bg-linear-to-br via-rose-950/30"
+	>
+		<div class="w-12 h-12 rounded-2xl bg-rose-500/20 border border-rose-400/40 flex items-center justify-center text-rose-400">
+			<Icon name="lucide:log-out" class="w-6 h-6" />
+		</div>
+
+		<div class="flex flex-col gap-1">
+			<h3 class="font-bold text-base text-rose-300">Cerrar Sesión</h3>
+			<p class="text-xs text-slate-300 leading-relaxed">
+				¿Seguro que deseas salir de la bitácora? Tendrás que volver a iniciar sesión para acceder.
+			</p>
+		</div>
+
+		<div class="flex items-center justify-center gap-3 w-full pt-2">
+			<button
+				type="button"
+				id="btn-cancelar-logout"
+				class="flex-1 py-2 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white border border-slate-600/50 font-semibold text-xs transition-all duration-150 hover:scale-105 active:scale-95 cursor-pointer"
+			>
+				Cancelar
+			</button>
+			<button
+				type="button"
+				id="btn-confirmar-logout"
+				class="flex-1 py-2 px-4 rounded-xl bg-rose-500 hover:bg-rose-600 text-white font-semibold text-xs transition-all duration-150 hover:scale-105 active:scale-95 cursor-pointer shadow-lg shadow-rose-500/25"
+			>
+				Salir
+			</button>
+		</div>
+	</div>
+</div>
 
 <script>
 	const sidebar = document.getElementById('sidebar-izq');
 	const btnAbrir = document.getElementById('btn-abrir-sidebar-izq');
 	const btnCerrar = document.getElementById('btn-cerrar-sidebar-izq');
+	const btnCerrarSesion = document.getElementById('btn-cerrar-sesion');
 	const profileMenu = document.getElementById('profile-dropdown');
 	const layoutWrapper = document.getElementById('layout-wrapper');
 
@@ -104,6 +154,46 @@ import { Icon } from 'astro-icon/components';
 	btnCerrar?.addEventListener('click', (e) => {
 		e.stopPropagation();
 		cerrarSidebar();
+	});
+
+	const confirmarLogout = document.getElementById('confirmar-logout');
+	const confirmarLogoutContenido = document.getElementById('confirmar-logout-contenido');
+	const btnCancelarLogout = document.getElementById('btn-cancelar-logout');
+	const btnConfirmarLogout = document.getElementById('btn-confirmar-logout') as HTMLButtonElement | null;
+
+	const abrirConfirmacionLogout = () => {
+		profileMenu?.removeAttribute('open');
+		confirmarLogout?.classList.remove('opacity-0', 'pointer-events-none');
+		confirmarLogout?.classList.add('opacity-100');
+		confirmarLogoutContenido?.classList.remove('scale-95');
+		confirmarLogoutContenido?.classList.add('scale-100');
+	};
+
+	const cerrarConfirmacionLogout = () => {
+		confirmarLogout?.classList.remove('opacity-100');
+		confirmarLogout?.classList.add('opacity-0', 'pointer-events-none');
+		confirmarLogoutContenido?.classList.remove('scale-100');
+		confirmarLogoutContenido?.classList.add('scale-95');
+	};
+
+	btnCerrarSesion?.addEventListener('click', (e) => {
+		e.stopPropagation();
+		abrirConfirmacionLogout();
+	});
+
+	btnCancelarLogout?.addEventListener('click', cerrarConfirmacionLogout);
+
+	confirmarLogout?.addEventListener('click', (e) => {
+		if (e.target === confirmarLogout) cerrarConfirmacionLogout();
+	});
+
+	btnConfirmarLogout?.addEventListener('click', async () => {
+		if (btnConfirmarLogout) {
+			btnConfirmarLogout.disabled = true;
+			btnConfirmarLogout.textContent = 'Saliendo...';
+		}
+		await fetch('/api/auth/logout', { method: 'POST' });
+		window.location.href = '/login';
 	});
 
 	// Cerrar automáticamente si se hace clic afuera del sidebar o del menú de perfil
