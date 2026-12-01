@@ -1,0 +1,163 @@
+---
+import { Icon } from 'astro-icon/components';
+
+const temas = [
+	{
+		id: 'teal',
+		nombre: 'Cian / Teal',
+		descripcion: 'Tema original',
+		fondo: '#0e1727',
+		acento: '#5eead4',
+		secundario: '#06b6d4',
+	},
+	{
+		id: 'ambar',
+		nombre: 'Ámbar',
+		descripcion: 'Cálido dorado',
+		fondo: '#17120c',
+		acento: '#fcd34d',
+		secundario: '#d97706',
+	},
+	{
+		id: 'rosa',
+		nombre: 'Rosa',
+		descripcion: 'Vibrante neón',
+		fondo: '#180f18',
+		acento: '#f9a8d4',
+		secundario: '#db2777',
+	},
+	{
+		id: 'esmeralda',
+		nombre: 'Esmeralda',
+		descripcion: 'Verde intenso',
+		fondo: '#0b1914',
+		acento: '#6ee7b7',
+		secundario: '#10b981',
+	},
+];
+---
+
+<div id="modal-tema" class="fixed inset-0 z-100 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4 opacity-0 pointer-events-none transition-opacity duration-200" aria-hidden="true">
+	<div id="modal-tema-contenido" class="w-full max-w-md rounded-2xl border border-tema/50 bg-tema-fondo/95 shadow-2xl shadow-black/60 p-5 transform scale-95 transition-transform duration-200">
+		<div class="flex items-center justify-between border-b border-tema/30 pb-3 mb-4">
+			<div class="flex items-center gap-2.5">
+				<div class="p-2 rounded-xl bg-tema/15 border border-tema/40 text-tema">
+					<Icon name="lucide:palette" class="w-5 h-5" />
+				</div>
+				<div>
+					<h2 class="text-base font-bold text-tema">Personalización</h2>
+					<p class="text-xs text-slate-300">Selecciona la paleta de colores de la interfaz</p>
+				</div>
+			</div>
+			<button type="button" id="btn-cerrar-tema" class="p-1.5 rounded-xl text-slate-400 hover:text-tema hover:bg-tema/10 transition-colors cursor-pointer" title="Cerrar">
+				<Icon name="lucide:x" class="w-4 h-4" />
+			</button>
+		</div>
+
+		<div class="grid grid-cols-1 sm:grid-cols-2 gap-3" id="lista-temas">
+			{temas.map((tema) => (
+				<button
+					type="button"
+					data-tema-opcion={tema.id}
+					class="opcion-tema group relative flex items-center gap-3 p-3 rounded-xl border border-slate-700/80 bg-slate-900/60 hover:border-tema/60 hover:bg-tema/10 transition-all duration-200 cursor-pointer text-left active:scale-95"
+				>
+					<div class="flex -space-x-1.5 shrink-0">
+						<span class="w-6 h-6 rounded-full border border-white/25 shadow-sm" style={`background-color: ${tema.fondo};`}></span>
+						<span class="w-6 h-6 rounded-full border border-white/25 shadow-sm" style={`background-color: ${tema.secundario};`}></span>
+						<span class="w-6 h-6 rounded-full border border-white/25 shadow-sm" style={`background-color: ${tema.acento};`}></span>
+					</div>
+					<div class="min-w-0 flex-1">
+						<p class="text-xs font-bold text-slate-100 truncate">{tema.nombre}</p>
+						<p class="text-[11px] text-slate-400 truncate">{tema.descripcion}</p>
+					</div>
+					<span data-check-tema class="hidden text-tema shrink-0">
+						<Icon name="lucide:check-circle-2" class="w-4 h-4" />
+					</span>
+				</button>
+			))}
+		</div>
+	</div>
+</div>
+
+<script>
+	const TEMAS_VALIDOS = ['teal', 'ambar', 'rosa', 'esmeralda'];
+	const CLAVE_STORAGE = 'tema-bitacora';
+
+	const modal = document.getElementById('modal-tema');
+	const contenido = document.getElementById('modal-tema-contenido');
+	const btnCerrar = document.getElementById('btn-cerrar-tema');
+	const opciones = document.querySelectorAll<HTMLButtonElement>('[data-tema-opcion]');
+
+	function obtenerTemaActual(): string {
+		const attr = document.documentElement.dataset.tema || 'teal';
+		return TEMAS_VALIDOS.includes(attr) ? attr : 'teal';
+	}
+
+	function marcarTemaActivo(temaActivo: string) {
+		opciones.forEach((btn) => {
+			const esActivo = btn.dataset.temaOpcion === temaActivo;
+			const check = btn.querySelector('[data-check-tema]');
+
+			if (esActivo) {
+				btn.classList.add('border-tema', 'bg-tema/15', 'shadow-md');
+				btn.classList.remove('border-slate-700/80', 'bg-slate-900/60');
+				check?.classList.remove('hidden');
+			} else {
+				btn.classList.remove('border-tema', 'bg-tema/15', 'shadow-md');
+				btn.classList.add('border-slate-700/80', 'bg-slate-900/60');
+				check?.classList.add('hidden');
+			}
+		});
+	}
+
+	function aplicarTema(tema: string) {
+		const temaFinal = TEMAS_VALIDOS.includes(tema) ? tema : 'teal';
+		if (temaFinal === 'teal') {
+			document.documentElement.removeAttribute('data-tema');
+		} else {
+			document.documentElement.dataset.tema = temaFinal;
+		}
+		try {
+			localStorage.setItem(CLAVE_STORAGE, temaFinal);
+		} catch {}
+		marcarTemaActivo(temaFinal);
+		window.dispatchEvent(new CustomEvent('cambio-tema', { detail: { tema: temaFinal } }));
+	}
+
+	function abrirModal() {
+		marcarTemaActivo(obtenerTemaActual());
+		modal?.classList.remove('opacity-0', 'pointer-events-none');
+		modal?.setAttribute('aria-hidden', 'false');
+		contenido?.classList.remove('scale-95');
+		contenido?.classList.add('scale-100');
+	}
+
+	function cerrarModal() {
+		modal?.classList.add('opacity-0', 'pointer-events-none');
+		modal?.setAttribute('aria-hidden', 'true');
+		contenido?.classList.remove('scale-100');
+		contenido?.classList.add('scale-95');
+	}
+
+	opciones.forEach((btn) => {
+		btn.addEventListener('click', () => {
+			const tema = btn.dataset.temaOpcion;
+			if (tema) {
+				aplicarTema(tema);
+			}
+		});
+	});
+
+	btnCerrar?.addEventListener('click', cerrarModal);
+	modal?.addEventListener('click', (e) => {
+		if (e.target === modal) cerrarModal();
+	});
+	document.addEventListener('keydown', (e) => {
+		if (e.key === 'Escape' && !modal?.classList.contains('pointer-events-none')) {
+			cerrarModal();
+		}
+	});
+
+	window.addEventListener('abrir-modal-tema', abrirModal);
+	marcarTemaActivo(obtenerTemaActual());
+</script>

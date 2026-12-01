@@ -13,7 +13,7 @@ allDropdown.forEach((dropdown) => {
 			if (label && btn.textContent) {
 				label.textContent = btn.textContent.trim();
 				label.classList.remove('text-slate-300', 'text-slate-400', 'font-medium');
-				label.classList.add('text-teal-300', 'font-medium');
+				label.classList.add('text-tema', 'font-medium');
 			}
 			dropdown.removeAttribute('open');
 		});
@@ -126,6 +126,7 @@ const previewFotoBox = document.getElementById('preview-foto-box');
 const imgPreview = document.getElementById('img-preview') as HTMLImageElement | null;
 const nombreFoto = document.getElementById('nombre-foto');
 const btnQuitarFoto = document.getElementById('btn-quitar-foto');
+const btnVerPreview = document.getElementById('btn-ver-preview');
 let fotoActualDataUrl: string = '';
 
 const limpiarFoto = () => {
@@ -155,6 +156,22 @@ inputFoto?.addEventListener('change', () => {
 btnQuitarFoto?.addEventListener('click', (e) => {
 	e.preventDefault();
 	limpiarFoto();
+});
+
+btnVerPreview?.addEventListener('click', () => {
+	const src = fotoActualDataUrl || imgPreview?.src || '';
+	if (!src) return;
+
+	const nombre = nombreFoto?.textContent?.trim() || 'Imagen seleccionada';
+	window.dispatchEvent(
+		new CustomEvent('abrir-visor-evidencia', {
+			detail: {
+				src,
+				titulo: 'Vista previa de evidencia',
+				subtitulo: `${nombre} • Sin guardar aún`,
+			},
+		})
+	);
 });
 
 const abrirModal = (titulo = 'Registro de Mantenimiento') => {
@@ -188,7 +205,7 @@ const resetEditor = () => {
 		const label = dd.querySelector('.dropdown-label');
 		if (label && dd.dataset.placeholder) {
 			label.textContent = dd.dataset.placeholder;
-			label.classList.remove('text-teal-300', 'font-medium');
+			label.classList.remove('text-tema', 'font-medium');
 			label.classList.add('text-slate-300');
 		}
 	});
@@ -203,7 +220,7 @@ const setDropdownVal = (field: string, valor: string) => {
 	if (label) {
 		label.textContent = valor;
 		label.classList.remove('text-slate-300', 'text-slate-400');
-		label.classList.add('text-teal-300', 'font-medium');
+		label.classList.add('text-tema', 'font-medium');
 	}
 };
 
@@ -382,7 +399,7 @@ btnConfirmar?.addEventListener('click', async () => {
 			if (urlFinal) {
 				evidenciaEl.innerHTML = `<img src="${urlFinal}" alt="Evidencia" class="w-full h-full object-cover" />`;
 			} else {
-				evidenciaEl.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-teal-300/80"><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg>`;
+				evidenciaEl.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-tema/80"><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg>`;
 			}
 		}
 	};
@@ -459,3 +476,5 @@ btnConfirmar?.addEventListener('click', async () => {
 		btnConfirmar.style.pointerEvents = 'auto';
 	}
 });
+
+export {};

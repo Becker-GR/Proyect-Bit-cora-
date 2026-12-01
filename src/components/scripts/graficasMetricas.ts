@@ -115,6 +115,26 @@ if (ctxEquipos) {
 	});
 }
 
+function hexARgba(hex: string, alpha: number): string {
+	const limpio = hex.replace('#', '');
+	if (limpio.length !== 6) return `rgba(45, 212, 191, ${alpha})`;
+	const r = parseInt(limpio.slice(0, 2), 16);
+	const g = parseInt(limpio.slice(2, 4), 16);
+	const b = parseInt(limpio.slice(4, 6), 16);
+	return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+}
+
+function obtenerColoresTendencia() {
+	const acento = getComputedStyle(document.documentElement).getPropertyValue('--color-tema-400').trim() || '#2dd4bf';
+	return {
+		linea: acento,
+		fondo: hexARgba(acento, 0.15),
+		glow: hexARgba(acento, 0.85),
+	};
+}
+
+const coloresIniciales = obtenerColoresTendencia();
+
 const ctxTendencia = document.getElementById('chartTendencia') as HTMLCanvasElement;
 if (ctxTendencia) {
 	chartTendencia = new Chart(ctxTendencia, {
@@ -123,13 +143,13 @@ if (ctxTendencia) {
 			labels: semestreActual === 1 ? mesesSemestre1 : mesesSemestre2,
 			datasets: [{
 				data: [0, 0, 0, 0, 0, 0],
-				borderColor: '#2dd4bf',
-				backgroundColor: 'rgba(45, 212, 191, 0.15)',
+				borderColor: coloresIniciales.linea,
+				backgroundColor: coloresIniciales.fondo,
 				fill: true,
 				tension: 0.4,
 				pointRadius: 3,
 				pointHoverRadius: 5,
-				pointBackgroundColor: '#2dd4bf'
+				pointBackgroundColor: coloresIniciales.linea
 			}]
 		},
 		plugins: [glowPlugin],
@@ -140,7 +160,7 @@ if (ctxTendencia) {
 			plugins: {
 				legend: { display: false },
 				glow: {
-					color: 'rgba(45, 212, 191, 0.85)',
+					color: coloresIniciales.glow,
 					blur: 12
 				}
 			} as any,
@@ -238,21 +258,25 @@ function actualizarMetricas() {
 // Controles del Selector de Semestres
 const btnSem1 = document.getElementById('btn-semestre-1');
 const btnSem2 = document.getElementById('btn-semestre-2');
+const switchThumb = document.getElementById('switch-thumb');
 const subtituloTendencia = document.getElementById('subtitulo-tendencia');
 
 function actualizarEstiloBotones() {
-	if (semestreActual === 1) {
-		btnSem1?.classList.add('bg-teal-400/20', 'text-teal-300', 'font-semibold', 'border', 'border-teal-400/40');
-		btnSem1?.classList.remove('text-slate-400');
-		btnSem2?.classList.remove('bg-teal-400/20', 'text-teal-300', 'font-semibold', 'border', 'border-teal-400/40');
-		btnSem2?.classList.add('text-slate-400');
-		if (subtituloTendencia) subtituloTendencia.textContent = '1er Semestre (Ene - Jun)';
-	} else {
-		btnSem2?.classList.add('bg-teal-400/20', 'text-teal-300', 'font-semibold', 'border', 'border-teal-400/40');
-		btnSem2?.classList.remove('text-slate-400');
-		btnSem1?.classList.remove('bg-teal-400/20', 'text-teal-300', 'font-semibold', 'border', 'border-teal-400/40');
-		btnSem1?.classList.add('text-slate-400');
-		if (subtituloTendencia) subtituloTendencia.textContent = '2do Semestre (Jul - Dic)';
+	const esSem1 = semestreActual === 1;
+
+	switchThumb?.classList.toggle('translate-x-0', esSem1);
+	switchThumb?.classList.toggle('translate-x-full', !esSem1);
+
+	btnSem1?.classList.toggle('text-tema', esSem1);
+	btnSem1?.classList.toggle('font-semibold', esSem1);
+	btnSem1?.classList.toggle('text-slate-400', !esSem1);
+
+	btnSem2?.classList.toggle('text-tema', !esSem1);
+	btnSem2?.classList.toggle('font-semibold', !esSem1);
+	btnSem2?.classList.toggle('text-slate-400', esSem1);
+
+	if (subtituloTendencia) {
+		subtituloTendencia.textContent = esSem1 ? '1er Semestre (Ene - Jun)' : '2do Semestre (Jul - Dic)';
 	}
 }
 
@@ -274,6 +298,17 @@ actualizarEstiloBotones();
 
 // Escuchar evento personalizado
 window.addEventListener('actualizar-metricas', actualizarMetricas);
+
+window.addEventListener('cambio-tema', () => {
+	if (!chartTendencia) return;
+	const colores = obtenerColoresTendencia();
+	const dataset = chartTendencia.data.datasets[0] as any;
+	dataset.borderColor = colores.linea;
+	dataset.backgroundColor = colores.fondo;
+	dataset.pointBackgroundColor = colores.linea;
+	(chartTendencia.options.plugins as any).glow.color = colores.glow;
+	chartTendencia.update();
+});
 
 // Observador automático por si se añade/edita/borra una tarjeta en el DOM
 const contenedor = document.getElementById('contenedor-registros');

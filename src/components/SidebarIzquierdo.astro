@@ -1,6 +1,6 @@
 ---
 import { Icon } from 'astro-icon/components';
-
+import VistasRapidas from './VistasRapidas.astro';
 interface Props {
 	nombre?: string;
 	puesto?: string;
@@ -13,66 +13,73 @@ const { nombre = 'Admin TI', puesto = 'Soporte Técnico' } = Astro.props;
 <button
 	type="button"
 	id="btn-abrir-sidebar-izq"
-	class="fixed left-8 top-3 z-40 flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[#0e1726]/90 border border-teal-300/50 text-teal-300 hover:border-teal-300 hover:scale-105 active:scale-95 transition-all shadow-lg backdrop-blur-md cursor-pointer text-xs font-semibold"
+	class="fixed left-8 top-3 z-40 flex items-center gap-2 px-3 py-1.5 rounded-xl bg-tema-fondo/90 border border-tema/50 text-tema hover:border-tema hover:scale-105 active:scale-95 transition-all shadow-lg backdrop-blur-md cursor-pointer text-xs font-semibold"
 	title="Abrir menú"
 >
 	<Icon name="lucide:menu" class="w-4 h-4" />
 	<span>Menú</span>
 </button>
 
+<!-- Backdrop móvil para el sidebar -->
+<div
+	id="backdrop-sidebar-izq"
+	class="fixed inset-0 z-45 bg-black/60 backdrop-blur-xs opacity-0 pointer-events-none transition-opacity duration-300 md:hidden"
+	aria-hidden="true"
+></div>
+
 <!-- Sidebar Desplegable -->
 <aside
 	id="sidebar-izq"
-	class="fixed left-4 top-2 bottom-4 w-50 bg-[#0e1726] text-white p-4 rounded-2xl shadow-2xl border border-teal-300 bg-linear-to-br via-cyan-800/50 z-50 sidebar-oculto transition-transform duration-300 ease-in-out"
+	class="fixed left-0 top-0 bottom-0 w-64 rounded-r-2xl md:left-4 md:top-2 md:bottom-4 md:w-64 md:rounded-2xl bg-tema-fondo text-white p-4 shadow-2xl border border-tema bg-linear-to-br via-tema-via-oscuro/50 z-50 sidebar-oculto transition-transform duration-300 ease-in-out"
 >
-	<h2 class="pb-2 font-bold text-xl mb-6 flex items-center justify-between border-b border-teal-300/50">
+	<h2 class="pb-3 font-bold text-xl mb-6 flex items-center justify-between border-b border-tema/50">
 		<span class="flex items-center gap-2">
 			Opciones
-			<Icon name="lucide:cog" class="w-5 h-6 text-teal-300 animate-[spin_7s_linear_infinite]" />
+			<Icon name="lucide:cog" class="w-5 h-6 text-tema animate-[spin_7s_linear_infinite]" />
 		</span>
 		<button
 			type="button"
 			id="btn-cerrar-sidebar-izq"
-			class="p-1 rounded-lg text-slate-400 hover:text-teal-300 hover:bg-teal-300/10 transition-colors cursor-pointer"
+			class="p-1 rounded-lg text-slate-400 hover:text-tema hover:bg-tema/10 transition-colors cursor-pointer"
 			title="Cerrar"
 		>
 			<Icon name="lucide:x" class="w-5 h-5" />
 		</button>
 	</h2>
 
-	<nav class="flex flex-col gap-3">
-		<details class="relative group pb-4 mb-2 border-b border-teal-300/50" id="profile-dropdown">
-			<summary class="w-full font-bold flex items-center gap-3 px-3 py-1 justify-center rounded-2xl border border-teal-300 cursor-pointer transition-transform duration-200 hover:scale-105 active:scale-95 list-none [&::-webkit-details-marker]:hidden select-none">
-				<Icon name="lucide:user" class="w-5 h-5 text-teal-300" />
+	<nav class="flex flex-col gap-4">
+		<details class="relative group pb-5 mb-1 border-b border-tema/50" id="profile-dropdown">
+			<summary class="w-full font-bold flex items-center gap-3 px-3.5 py-2 justify-center rounded-2xl border border-tema cursor-pointer transition-transform duration-200 hover:scale-[1.03] active:scale-95 list-none [&::-webkit-details-marker]:hidden select-none text-sm">
+				<Icon name="lucide:user" class="w-5 h-5 text-tema" />
 				<span>Perfil</span>
-				<Icon name="lucide:chevron-down" class="w-5 h-5 text-teal-300 ml-auto transition-transform duration-200 group-open:rotate-180" />
+				<Icon name="lucide:chevron-down" class="w-5 h-5 text-tema ml-auto transition-transform duration-200 group-open:rotate-180" />
 			</summary>
 
-			<div class="absolute left-0 top-full mt-2 w-56 z-50 bg-[#0e1726]/40 border border-teal-300/60 rounded-2xl p-3 shadow-2xl shadow-black/80 backdrop-blur-md flex flex-col gap-2">
-				<div class="backdrop-blur-sm flex items-center gap-3 p-2 bg-[#0e1626]/30 rounded-xl border border-teal-300/20">
-					<div class="w-10 h-10 rounded-full bg-teal-400/20 border border-teal-300/50 flex items-center justify-center shrink-0 overflow-hidden">
-						<Icon name="lucide:user" class="w-6 h-6 text-teal-300" />
+			<div class="absolute left-0 top-full mt-2 w-full z-50 bg-tema-fondo/95 md:bg-tema-fondo/90 border border-tema/60 rounded-2xl p-3 shadow-2xl shadow-black/80 backdrop-blur-md flex flex-col gap-2">
+				<div class="backdrop-blur-sm flex items-center gap-3 p-2 bg-tema-fondo/30 rounded-xl border border-tema/20">
+					<div class="w-10 h-10 rounded-full bg-tema-400/20 border border-tema/50 flex items-center justify-center shrink-0 overflow-hidden">
+						<Icon name="lucide:user" class="w-6 h-6 text-tema" />
 					</div>
 
 					<div class="overflow-hidden">
 						<p id="perfil-nombre-usuario" class="text-[15px] font-bold text-white truncate">{nombre}</p>
-						<p class="text-[11px] text-teal-300/70 truncate">{puesto}</p>
+						<p class="text-[11px] text-tema/70 truncate">{puesto}</p>
 					</div>
 				</div>
 
-				<div class="h-px bg-teal-300 my-0.5"></div>
+				<div class="h-px bg-tema my-0.5"></div>
 
-				<button type="button" class="w-full flex items-center gap-2.5 px-2.5 py-1.5 text-xs text-slate-200 hover:text-teal-300 hover:bg-teal-300/10 rounded-xl transition-colors cursor-pointer text-left duration-200 hover:scale-105 active:scale-95">
-					<Icon name="lucide:palette" class="w-4 h-4 text-teal-300" />
+				<button type="button" id="btn-personalizacion" class="w-full flex items-center gap-2.5 px-2.5 py-1.5 text-xs text-slate-200 hover:text-tema hover:bg-tema/10 rounded-xl transition-colors cursor-pointer text-left duration-200 hover:scale-105 active:scale-95">
+					<Icon name="lucide:palette" class="w-4 h-4 text-tema" />
 					<span>Personalización</span>
 				</button>
 
-				<button type="button" class="w-full flex items-center gap-2.5 px-2.5 py-1.5 text-xs text-slate-200 hover:text-teal-300 hover:bg-teal-300/10 rounded-xl transition-colors cursor-pointer text-left duration-200 hover:scale-105 active:scale-95">
-					<Icon name="lucide:circle-help" class="w-4 h-4 text-teal-300" />
+				<button type="button" class="w-full flex items-center gap-2.5 px-2.5 py-1.5 text-xs text-slate-200 hover:text-tema hover:bg-tema/10 rounded-xl transition-colors cursor-pointer text-left duration-200 hover:scale-105 active:scale-95">
+					<Icon name="lucide:circle-help" class="w-4 h-4 text-tema" />
 					<span>FAQ</span>
 				</button>
 
-				<div class="h-px bg-teal-300/30 my-0.5"></div>
+				<div class="h-px bg-tema/30 my-0.5"></div>
 
 				<button
 					type="button"
@@ -84,6 +91,9 @@ const { nombre = 'Admin TI', puesto = 'Soporte Técnico' } = Astro.props;
 				</button>
 			</div>
 		</details>
+
+		<VistasRapidas />
+
 	</nav>
 </aside>
 
@@ -129,6 +139,7 @@ const { nombre = 'Admin TI', puesto = 'Soporte Técnico' } = Astro.props;
 
 <script>
 	const sidebar = document.getElementById('sidebar-izq');
+	const backdropSidebar = document.getElementById('backdrop-sidebar-izq');
 	const btnAbrir = document.getElementById('btn-abrir-sidebar-izq');
 	const btnCerrar = document.getElementById('btn-cerrar-sidebar-izq');
 	const btnCerrarSesion = document.getElementById('btn-cerrar-sesion');
@@ -138,13 +149,19 @@ const { nombre = 'Admin TI', puesto = 'Soporte Técnico' } = Astro.props;
 	const abrirSidebar = () => {
 		sidebar?.classList.remove('sidebar-oculto');
 		layoutWrapper?.classList.add('sidebar-abierto');
+		backdropSidebar?.classList.remove('opacity-0', 'pointer-events-none');
+		backdropSidebar?.classList.add('opacity-100');
 	};
 
 	const cerrarSidebar = () => {
 		sidebar?.classList.add('sidebar-oculto');
 		layoutWrapper?.classList.remove('sidebar-abierto');
+		backdropSidebar?.classList.remove('opacity-100');
+		backdropSidebar?.classList.add('opacity-0', 'pointer-events-none');
 		profileMenu?.removeAttribute('open');
 	};
+
+	backdropSidebar?.addEventListener('click', cerrarSidebar);
 
 	btnAbrir?.addEventListener('click', (e) => {
 		e.stopPropagation();
@@ -160,6 +177,16 @@ const { nombre = 'Admin TI', puesto = 'Soporte Técnico' } = Astro.props;
 	const confirmarLogoutContenido = document.getElementById('confirmar-logout-contenido');
 	const btnCancelarLogout = document.getElementById('btn-cancelar-logout');
 	const btnConfirmarLogout = document.getElementById('btn-confirmar-logout') as HTMLButtonElement | null;
+	const btnPersonalizacion = document.getElementById('btn-personalizacion');
+
+	btnPersonalizacion?.addEventListener('click', (e) => {
+		e.stopPropagation();
+		profileMenu?.removeAttribute('open');
+		if (window.innerWidth < 768) {
+			cerrarSidebar();
+		}
+		window.dispatchEvent(new CustomEvent('abrir-modal-tema'));
+	});
 
 	const abrirConfirmacionLogout = () => {
 		profileMenu?.removeAttribute('open');
@@ -212,4 +239,6 @@ const { nombre = 'Admin TI', puesto = 'Soporte Técnico' } = Astro.props;
 			cerrarSidebar();
 		}
 	});
+
+	window.addEventListener('cerrar-sidebar-izq', cerrarSidebar);
 </script>

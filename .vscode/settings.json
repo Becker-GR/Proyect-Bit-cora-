@@ -1,0 +1,10 @@
+{
+	"colorize.languages": [
+		"css",
+		"postcss",
+		"html",
+		"astro",
+		"javascript",
+		"typescript"
+	]
+}

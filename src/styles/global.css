@@ -1,12 +1,56 @@
 @import "tailwindcss";
 
+@theme {
+	--color-tema: #5eead4;
+	--color-tema-400: #2dd4bf;
+	--color-tema-600: #0d9488;
+	--color-tema-950: #042f2e;
+	--color-tema-via: #06b6d4;
+	--color-tema-via-oscuro: #155e75;
+	--color-tema-tarjeta: #164e63;
+	--color-tema-fondo: #0e1727;
+}
+
+html[data-tema="ambar"] {
+	--color-tema: #fcd34d;
+	--color-tema-400: #fbbf24;
+	--color-tema-600: #d97706;
+	--color-tema-950: #451a03;
+	--color-tema-via: #d97706;
+	--color-tema-via-oscuro: #78350f;
+	--color-tema-tarjeta: #451a03;
+	--color-tema-fondo: #17120c;
+}
+
+html[data-tema="rosa"] {
+	--color-tema: #f9a8d4;
+	--color-tema-400: #f472b6;
+	--color-tema-600: #db2777;
+	--color-tema-950: #500724;
+	--color-tema-via: #db2777;
+	--color-tema-via-oscuro: #831843;
+	--color-tema-tarjeta: #500724;
+	--color-tema-fondo: #180f18;
+}
+
+html[data-tema="esmeralda"] {
+	--color-tema: #6ee7b7;
+	--color-tema-400: #34d399;
+	--color-tema-600: #059669;
+	--color-tema-950: #022c22;
+	--color-tema-via: #10b981;
+	--color-tema-via-oscuro: #065f46;
+	--color-tema-tarjeta: #064e3b;
+	--color-tema-fondo: #0b1914;
+}
+
 #layout-wrapper {
 	transition: padding-left 0.35s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 @media (min-width: 768px) {
 	#layout-wrapper.sidebar-abierto {
-		padding-left: 224px;
+		padding-left: 280px;
 	}
 }
 

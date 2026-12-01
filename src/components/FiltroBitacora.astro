@@ -11,10 +11,10 @@ import { Icon } from "astro-icon/components";
 		<!-- Panel desplegable de Filtros -->
 		<div
 			id="panel-filtros"
-			class="flex flex-col gap-3 p-4 rounded-2xl border border-teal-300/50 bg-[#0e1627]/80 backdrop-blur-md shadow-xl"
+			class="flex flex-col gap-3 p-4 rounded-2xl border border-tema/50 bg-tema-fondo/80 backdrop-blur-md shadow-xl"
 		>
-	<div class="flex items-center justify-between border-b border-teal-300/30 pb-2">
-		<span class="text-xs font-bold text-teal-300 uppercase tracking-wider flex items-center gap-1.5">
+	<div class="flex items-center justify-between border-b border-tema/30 pb-2">
+		<span class="text-xs font-bold text-tema uppercase tracking-wider flex items-center gap-1.5">
 			<Icon name="lucide:sliders-horizontal" class="w-3.5 h-3.5" />
 			Filtrar registros
 		</span>
@@ -28,22 +28,11 @@ import { Icon } from "astro-icon/components";
 		</button>
 	</div>
 
-	<div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-5 gap-3">
-		<!-- 1. Estatus -->
+	<div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
+		<!-- 1. Tipo de Equipo -->
 		<div class="flex flex-col gap-1">
-			<label for="filtro-estatus" class="text-[11px] font-semibold text-teal-300/80">Estatus</label>
-			<select id="filtro-estatus" class="w-full px-3 py-1.5 text-xs rounded-xl bg-[#0e1726] text-white border border-teal-300/50 focus:outline-none focus:border-teal-300 cursor-pointer scheme-dark">
-				<option value="">Todos</option>
-				<option value="concluido">Concluidos</option>
-				<option value="en proceso">En proceso</option>
-				<option value="pendiente">Pendiente</option>
-			</select>
-		</div>
-
-		<!-- 2. Tipo de Equipo -->
-		<div class="flex flex-col gap-1">
-			<label for="filtro-equipo" class="text-[11px] font-semibold text-teal-300/80">Tipo de Equipo</label>
-			<select id="filtro-equipo" class="w-full px-3 py-1.5 text-xs rounded-xl bg-[#0e1726] text-white border border-teal-300/50 focus:outline-none focus:border-teal-300 cursor-pointer scheme-dark">
+			<label for="filtro-equipo" class="text-[11px] font-semibold text-tema/80">Tipo de Equipo</label>
+			<select id="filtro-equipo" class="w-full px-3 py-1.5 text-xs rounded-xl bg-tema-fondo text-white border border-tema/50 focus:outline-none focus:border-tema cursor-pointer scheme-dark">
 				<option value="">Todos</option>
 				<option value="laptop">Laptop</option>
 				<option value="pc">PC</option>
@@ -55,8 +44,8 @@ import { Icon } from "astro-icon/components";
 
 		<!-- 3. Área -->
 		<div class="flex flex-col gap-1">
-			<label for="filtro-area" class="text-[11px] font-semibold text-teal-300/80">Área</label>
-			<select id="filtro-area" class="w-full px-3 py-1.5 text-xs rounded-xl bg-[#0e1726] text-white border border-teal-300/50 focus:outline-none focus:border-teal-300 cursor-pointer scheme-dark">
+			<label for="filtro-area" class="text-[11px] font-semibold text-tema/80">Área</label>
+			<select id="filtro-area" class="w-full px-3 py-1.5 text-xs rounded-xl bg-tema-fondo text-white border border-tema/50 focus:outline-none focus:border-tema cursor-pointer scheme-dark">
 				<option value="">Todas</option>
 				<option value="almacén">Almacén</option>
 				<option value="cajas">Cajas</option>
@@ -72,8 +61,8 @@ import { Icon } from "astro-icon/components";
 
 		<!-- 4. Sucursal -->
 		<div class="flex flex-col gap-1">
-			<label for="filtro-sucursal" class="text-[11px] font-semibold text-teal-300/80">Sucursal</label>
-			<select id="filtro-sucursal" class="w-full px-3 py-1.5 text-xs rounded-xl bg-[#0e1726] text-white border border-teal-300/50 focus:outline-none focus:border-teal-300 cursor-pointer scheme-dark">
+			<label for="filtro-sucursal" class="text-[11px] font-semibold text-tema/80">Sucursal</label>
+			<select id="filtro-sucursal" class="w-full px-3 py-1.5 text-xs rounded-xl bg-tema-fondo text-white border border-tema/50 focus:outline-none focus:border-tema cursor-pointer scheme-dark">
 				<option value="">Todas</option>
 				<option value="209">Suc. 209</option>
 				<option value="suc. constituyentes">Suc. Constituyentes</option>
@@ -86,8 +75,8 @@ import { Icon } from "astro-icon/components";
 
 		<!-- 5. Tipo de Servicio -->
 		<div class="flex flex-col gap-1">
-			<label for="filtro-servicio" class="text-[11px] font-semibold text-teal-300/80">Tipo de Servicio</label>
-			<select id="filtro-servicio" class="w-full px-3 py-1.5 text-xs rounded-xl bg-[#0e1726] text-white border border-teal-300/50 focus:outline-none focus:border-teal-300 cursor-pointer scheme-dark">
+			<label for="filtro-servicio" class="text-[11px] font-semibold text-tema/80">Tipo de Servicio</label>
+			<select id="filtro-servicio" class="w-full px-3 py-1.5 text-xs rounded-xl bg-tema-fondo text-white border border-tema/50 focus:outline-none focus:border-tema cursor-pointer scheme-dark">
 				<option value="">Todos</option>
 				<option value="mantenimiento preventivo">Mantenimiento Preventivo</option>
 			</select>
@@ -109,14 +98,14 @@ import { Icon } from "astro-icon/components";
 	const normalizar = (texto: string) =>
 		texto.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
 
-	const selectEstatus = document.getElementById('filtro-estatus') as HTMLSelectElement | null;
 	const selectEquipo = document.getElementById('filtro-equipo') as HTMLSelectElement | null;
 	const selectArea = document.getElementById('filtro-area') as HTMLSelectElement | null;
 	const selectSucursal = document.getElementById('filtro-sucursal') as HTMLSelectElement | null;
 	const selectServicio = document.getElementById('filtro-servicio') as HTMLSelectElement | null;
 
-	const selectores = [selectEstatus, selectEquipo, selectArea, selectSucursal, selectServicio];
+	const selectores = [selectEquipo, selectArea, selectSucursal, selectServicio];
 	let filtrosAbiertos = false;
+	let vistaEstatusActiva = '';
 
 	// Mostrar / ocultar el panel de filtros con transición suave
 	btnToggleFiltros?.addEventListener('click', () => {
@@ -134,15 +123,14 @@ import { Icon } from "astro-icon/components";
 	});
 
 	const aplicarFiltros = () => {
-		const fEstatus = selectEstatus?.value.toLowerCase().trim() || '';
 		const fEquipo = selectEquipo?.value.toLowerCase().trim() || '';
 		const fArea = selectArea?.value.toLowerCase().trim() || '';
 		const fSucursal = selectSucursal?.value.toLowerCase().trim() || '';
 		const fServicio = selectServicio?.value.toLowerCase().trim() || '';
 		const termino = normalizar(inputBuscar?.value || '');
 
-		// Contador de filtros activos en el botón
-		const activos = [fEstatus, fEquipo, fArea, fSucursal, fServicio].filter(Boolean).length;
+		// Contador de filtros activos en el botón Filtrar
+		const activos = [fEquipo, fArea, fSucursal, fServicio].filter(Boolean).length;
 		if (badgeFiltrosActivos) {
 			badgeFiltrosActivos.textContent = activos.toString();
 			badgeFiltrosActivos.classList.toggle('hidden', activos === 0);
@@ -155,7 +143,7 @@ import { Icon } from "astro-icon/components";
 			const getSlot = (slot: string) =>
 				tarjeta.querySelector(`[data-slot="${slot}"]`)?.textContent?.toLowerCase().trim() || '';
 
-			const coincideEstatus = !fEstatus || getSlot('estatusTexto').includes(fEstatus);
+			const coincideEstatus = !vistaEstatusActiva || getSlot('estatusTexto').includes(vistaEstatusActiva);
 			const coincideEquipo = !fEquipo || getSlot('tipoEquipo').includes(fEquipo);
 			const coincideArea = !fArea || getSlot('area') === fArea;
 			const coincideSucursal = !fSucursal || getSlot('sucursal').includes(fSucursal);
@@ -199,10 +187,30 @@ import { Icon } from "astro-icon/components";
 			if (sel) sel.value = '';
 		});
 		if (inputBuscar) inputBuscar.value = '';
+		vistaEstatusActiva = '';
+		window.dispatchEvent(new CustomEvent('reset-vista-rapida'));
 		aplicarFiltros();
 	});
 
 	// Re-aplicar filtro si se agrega o edita una tarjeta nueva
 	window.addEventListener('actualizar-metricas', aplicarFiltros);
+
+	window.addEventListener('aplicar-vista-rapida', (e: Event) => {
+		const { vista, tecnico } = (e as CustomEvent<{ vista: string; tecnico: string }>).detail;
+
+		selectores.forEach((sel) => {
+			if (sel) sel.value = '';
+		});
+		if (inputBuscar) inputBuscar.value = '';
+		vistaEstatusActiva = '';
+
+		if (vista === 'mios') {
+			if (inputBuscar) inputBuscar.value = tecnico;
+		} else if (vista !== 'todos') {
+			vistaEstatusActiva = vista;
+		}
+
+		aplicarFiltros();
+	});
 </script>
 
