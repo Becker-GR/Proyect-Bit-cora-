@@ -31,20 +31,40 @@ export const createSupabaseAuthClient = () =>
 		auth: { persistSession: false }
 	});
 
-export const obtenerSesion = async (cookies: AstroCookies) => {
+export const createSupabaseUserClient = (accessToken: string) =>
+	createClient(supabaseUrl, supabaseAnonKey, {
+		auth: { persistSession: false },
+		global: {
+			headers: { Authorization: `Bearer ${accessToken}` },
+		},
+	});
+
+export interface PerfilUsuario {
+	id: string;
+	nombre: string;
+	email: string;
+	puesto: string;
+	rol: 'admin' | 'tecnico';
+	estado: 'pendiente' | 'aprobado';
+	created_at?: string;
+}
+
+export const obtenerSesionConPerfil = async (cookies: AstroCookies) => {
 	const accessToken = cookies.get('sb-access-token')?.value;
 	const refreshToken = cookies.get('sb-refresh-token')?.value;
 
-	if (!accessToken && !refreshToken) return  null;
+	if (!accessToken && !refreshToken) return null;
 
 	const supabaseAuth = createSupabaseAuthClient();
+	let user = null;
+	let tokenActual = accessToken || '';
 
 	if (accessToken) {
 		const { data, error } = await supabaseAuth.auth.getUser(accessToken);
-		if (!error && data.user) return data.user;
+		if (!error && data.user) user = data.user;
 	}
 
-	if (refreshToken) {
+	if (!user && refreshToken) {
 		const { data, error } = await supabaseAuth.auth.refreshSession({
 			refresh_token: refreshToken,
 		});
@@ -59,10 +79,37 @@ export const obtenerSesion = async (cookies: AstroCookies) => {
 			};
 			cookies.set('sb-access-token', data.session.access_token, cookieOptions);
 			cookies.set('sb-refresh-token', data.session.refresh_token, cookieOptions);
-			return data.user;
+			user = data.user;
+			tokenActual = data.session.access_token;
 		}
 	}
-	cookies.delete('sb-access-token', { path: '/' });
-	cookies.delete('sb-refresh-token', { path: '/' });
-	return null;
+	if (!user || !tokenActual) {
+		cookies.delete('sb-access-token', { path: '/' });
+		cookies.delete('sb-refresh-token', { path: '/' });
+		return null;
+	}
+
+	const supabaseUsuario = createSupabaseUserClient(tokenActual);
+	const { data: perfil, error: perfilError } = await supabaseUsuario
+		.from('perfiles')
+		.select('id, nombre, email, puesto, rol, estado')
+		.eq('id', user.id)
+		.maybeSingle();
+
+	if (perfilError) {
+		console.error('Error leyendo perfil de usuario:', perfilError.message);
+	}
+
+	if (!perfil || perfil.estado !== 'aprobado') {
+		cookies.delete('sb-access-token', { path: '/' });
+		cookies.delete('sb-refresh-token', { path: '/' });
+		return null;
+	}
+
+	return { user, perfil: perfil as PerfilUsuario };
+};
+
+export const obtenerSesion = async (cookies: AstroCookies) => {
+	const sesion = await obtenerSesionConPerfil(cookies);
+		return sesion?.user ?? null;
 };

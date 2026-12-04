@@ -2,6 +2,7 @@
 import '../styles/global.css';
 import { Icon } from 'astro-icon/components';
 import { obtenerSesion } from '../lib/supabase';
+import ModalRegistro from '../components/ModalRegistro.astro';
 
 const user = await obtenerSesion(Astro.cookies);
 if (user) {
@@ -53,6 +54,11 @@ const titulo = "Iniciar Sesión | Soporte Técnico";
 				<div id="alerta-error" class="hidden items-center gap-2.5 p-3 mb-4 rounded-xl bg-rose-500/15 border border-rose-400/40 text-rose-300 text-xs relative z-10">
 					<Icon name="lucide:alert-circle" is:inline class="w-4 h-4 shrink-0 text-rose-400" />
 					<span id="mensaje-error">Usuario o contraseña incorrectos.</span>
+				</div>
+
+				<div id="alerta-confirmado" class="hidden items-center gap-2.5 p-3 mb-4 rounded-xl bg-emerald-400/40 text-emerald-300 text-xs relative z-10">
+					<Icon name="lucide:check-circle-2" is:inline class="w-4 h-4 shrink-0 text-emerald-400" />
+					<span>¡Correo confirmado! Ahora espere a que un administrador apruebe tu perfil para acceder</span>
 				</div>
 
 				<!-- Formulario -->
@@ -112,7 +118,22 @@ const titulo = "Iniciar Sesión | Soporte Técnico";
 					</button>
 
 				</form>
+
+				<div class="mt-4 pt-4 border-t border-tema/25 relative z-10 flex flex-col gap-2 text-center">
+					<p class="text-xs text-slate-400">¿Aún no tienes acceso?</p>
+					<button
+						type="button"
+						id="btn-abrir-registro"
+						class="w-full font-semibold flex items-center justify-center gap-2 py-2 px-4 rounded-xl border border-tema/50 text-tema hover:bg-tema/10 hover:border-tema cursor-pointer transition-all duration-200 hover:scale-[1.02] active:scale-95 text-xs"
+					>
+						<Icon name="lucide:user-plus" is:inline class="w-4 h-4" />
+						<span>Crear Perfil</span>
+					</button>
+				</div>
 			</div>
+
+			<ModalRegistro />
+
 		</div>
 
 		<script>
@@ -183,6 +204,17 @@ const formLogin = document.getElementById('form-login') as HTMLFormElement | nul
 					if (textoSubmit) textoSubmit.textContent = 'Iniciar Sesión';
 				}
 			});
+
+			document.getElementById('btn-abrir-registro')?.addEventListener('click', () => {
+				window.dispatchEvent(new CustomEvent('abrir-modal-registro'));
+			});
+
+			if (new URLSearchParams(window.location.search).get('confirmado') === '1') {
+				const alertaConfirmado = document.getElementById('alerta-confirmado');
+				alertaConfirmado?.classList.remove('hidden');
+				alertaConfirmado?.classList.add('flex');
+				window.history.replaceState({}, '', '/login');
+			}
 		</script>
 	</body>
 </html>

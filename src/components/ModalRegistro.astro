@@ -1,0 +1,253 @@
+---
+import { Icon } from 'astro-icon/components';
+
+const areas = [
+	'Almacén',
+	'Cajas',
+	'Caseta',
+	'Contabilidad',
+	'Flotilla',
+	'Logística',
+	'Mesa de Control',
+	'RRHH',
+	'Soporte Técnico',
+	'Ventas',
+];
+---
+
+<div
+	id="modal-registro"
+	class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/75 backdrop-blur-sm p-4 opacity-0 pointer-events-none transition-opacity duration-200"
+	aria-hidden="true"
+>
+	<div
+		id="modal-registro-contenido"
+		class="w-full max-w-md rounded-2xl border border-tema/60 bg-tema-fondo/95 shadow-2xl shadow-black/70 p-6 transform scale-95 transition-transform duration-200 relative overflow-hidden"
+	>
+		<!-- VISTA 1: Formulario de Solicitud -->
+		<div id="vista-formulario-registro">
+			<div class="flex items-center justify-between border-b border-tema/30 pb-3 mb-4">
+				<div class="flex items-center gap-2.5">
+					<div class="p-2 rounded-xl bg-tema/15 border border-tema/40 text-tema">
+						<Icon name="lucide:user-plus" is:inline class="w-5 h-5" />
+					</div>
+					<div>
+						<h2 class="text-base font-bold text-tema">Crear Perfil</h2>
+						<p class="text-xs text-slate-300">Solicita acceso al sistema</p>
+					</div>
+				</div>
+				<button type="button" id="btn-cerrar-registro" class="p-1.5 rounded-xl text-slate-400 hover:text-tema hover:bg-tema/10 transition-colors cursor-pointer" title="Cerrar">
+					<Icon name="lucide:x" is:inline class="w-4 h-4" />
+				</button>
+			</div>
+
+			<div id="registro-error" class="hidden items-center gap-2 p-2.5 mb-3 rounded-xl bg-rose-500/15 border border-rose-400/40 text-rose-300 text-xs">
+				<Icon name="lucide:alert-circle" is:inline class="w-4 h-4 shrink-0 text-rose-400" />
+				<span id="registro-error-texto"></span>
+			</div>
+
+			<form id="form-registro" class="flex flex-col gap-3.5">
+				<!-- 1. Usuario -->
+				<div class="flex flex-col gap-1">
+					<label for="reg-nombre" class="text-xs font-semibold text-slate-300">Usuario</label>
+					<input
+						type="text"
+						id="reg-nombre"
+						required
+						placeholder="Nombre completo"
+						autocomplete="name"
+						class="w-full px-3 py-2 text-[13px] rounded-xl bg-tema-fondo/60 text-white placeholder:text-slate-400 border border-tema/50 focus:border-tema focus:outline-none"
+					/>
+				</div>
+
+				<!-- 2. Correo Electrónico -->
+				<div class="flex flex-col gap-1">
+					<label for="reg-email" class="text-xs font-semibold text-slate-300">Correo Electrónico</label>
+					<input
+						type="email"
+						id="reg-email"
+						required
+						placeholder="guest@example.com"
+						autocomplete="email"
+						class="w-full px-3 py-2 text-[13px] rounded-xl bg-tema-fondo/60 text-white placeholder:text-slate-400 border border-tema/50 focus:border-tema focus:outline-none"
+					/>
+				</div>
+
+				<!-- 3. Área -->
+				<div class="flex flex-col gap-1">
+					<label for="reg-area" class="text-xs font-semibold text-slate-300">Área</label>
+					<select
+						id="reg-area"
+						required
+						class="w-full px-3 py-2 text-[13px] rounded-xl bg-tema-fondo text-white border border-tema/50 focus:border-tema focus:outline-none cursor-pointer scheme-dark"
+					>
+						<option value="">Selecciona tu área</option>
+						{areas.map((area) => <option value={area}>{area}</option>)}
+					</select>
+				</div>
+
+				<!-- 4. Contraseña -->
+				<div class="flex flex-col gap-1">
+					<label for="reg-password" class="text-xs font-semibold text-slate-300">Contraseña</label>
+					<input
+						type="password"
+						id="reg-password"
+						required
+						minlength="6"
+						placeholder="Mínimo 6 caracteres"
+						autocomplete="new-password"
+						class="w-full px-3 py-2 text-[13px] rounded-xl bg-tema-fondo/60 text-white placeholder:text-slate-400 border border-tema/50 focus:border-tema focus:outline-none"
+					/>
+				</div>
+
+				<button
+					type="submit"
+					id="btn-crear-perfil"
+					class="mt-2 w-full font-bold flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-tema text-tema-fondo cursor-pointer transition-transform duration-200 hover:scale-[1.02] active:scale-95 text-sm shadow-lg shadow-tema/20"
+				>
+					<Icon name="lucide:send" is:inline class="w-4 h-4" />
+					<span id="texto-crear-perfil">Crear</span>
+				</button>
+			</form>
+		</div>
+
+		<!-- VISTA 2: Pantalla de Espera de Confirmación -->
+		<div id="vista-espera-registro" class="hidden flex-col items-center text-center gap-4 py-3">
+			<div class="w-14 h-14 rounded-2xl bg-amber-400/15 border border-amber-400/40 flex items-center justify-center text-amber-300">
+				<Icon name="lucide:clock-3" is:inline class="w-7 h-7" />
+			</div>
+
+			<div class="flex flex-cols gap-1.5">
+				<h2 class="text-lg font-bold text-slate-300 leading-relaxed">Confirma tu correo</h2>
+				<p class="text-xs text-slate-300 leading-relaxed">
+					Enviamos un enlace de verificación a tu correo (revisa también spam). Confírmalo primero y espera a que un administrador apruebe tu perfil para poder entrar.
+				</p>
+			</div>
+
+			<button
+				type="button"
+				id="btn-volver-login"
+				class="w-full font-bold py-2.5 px-4 rounded-xl bg-tema text-tema-fondo cursor-pointer transition-transform duration-200 hover:scale-[1.02] active:scale-95 text-sm"
+			>
+				Volver al inicio de sesión
+			</button>
+		</div>
+	</div>
+</div>
+
+<script>
+	const modalRegistro = document.getElementById('modal-registro');
+	const modalContenido = document.getElementById('modal-registro-contenido');
+	const vistaFormulario = document.getElementById('vista-formulario-registro');
+	const vistaEspera = document.getElementById('vista-espera-registro');
+	const formRegistro = document.getElementById('form-registro') as HTMLFormElement | null;
+
+	const inputNombre = document.getElementById('reg-nombre') as HTMLInputElement | null;
+	const inputEmail = document.getElementById('reg-email') as HTMLInputElement | null;
+	const selectArea = document.getElementById('reg-area') as HTMLSelectElement | null;
+	const inputPassword = document.getElementById('reg-password') as HTMLInputElement | null;
+
+	const alertaRegError = document.getElementById('registro-error');
+	const textoRegError = document.getElementById('registro-error-texto');
+	const btnCrear = document.getElementById('btn-crear-perfil') as HTMLButtonElement | null;
+	const textoCrear = document.getElementById('texto-crear-perfil');
+
+	const btnCerrar = document.getElementById('btn-cerrar-registro');
+	const btnVolverLogin = document.getElementById('btn-volver-login');
+
+	const ocultarError = () => {
+		alertaRegError?.classList.add('hidden');
+		alertaRegError?.classList.remove('flex');
+	};
+
+	const mostrarError = (msg: string) => {
+		if (textoRegError) textoRegError.textContent = msg;
+		alertaRegError?.classList.remove('hidden');
+		alertaRegError?.classList.add('flex');
+	};
+
+	const mostrarVistaFormulario = () => {
+		vistaFormulario?.classList.remove('hidden');
+		vistaEspera?.classList.add('hidden');
+		vistaEspera?.classList.remove('flex');
+	};
+
+	const mostrarVistaEspera = () => {
+		vistaFormulario?.classList.add('hidden');
+		vistaEspera?.classList.remove('hidden');
+		vistaEspera?.classList.add('flex');
+	};
+
+	const abrirModal = (soloEspera = false) => {
+		ocultarError();
+		if (soloEspera) {
+			mostrarVistaEspera();
+		} else {
+			formRegistro?.reset();
+			mostrarVistaFormulario();
+		}
+		modalRegistro?.classList.remove('opacity-0', 'pointer-events-none');
+		modalRegistro?.setAttribute('aria-hidden', 'false');
+		modalContenido?.classList.remove('scale-95');
+		modalContenido?.classList.add('scale-100');
+	};
+
+	const cerrarModal = () => {
+		modalRegistro?.classList.add('opacity-0', 'pointer-events-none');
+		modalRegistro?.setAttribute('aria-hidden', 'true');
+		modalContenido?.classList.remove('scale-100');
+		modalContenido?.classList.add('scale-95');
+	};
+
+	btnCerrar?.addEventListener('click', cerrarModal);
+	btnVolverLogin?.addEventListener('click', cerrarModal);
+	modalRegistro?.addEventListener('click', (e) => {
+		if (e.target === modalRegistro) cerrarModal();
+	});
+	document.addEventListener('keydown', (e) => {
+		if (e.key === 'Escape' && modalRegistro?.getAttribute('aria-hidden') === 'false') {
+			cerrarModal();
+		}
+	});
+
+	window.addEventListener('abrir-modal-registro', () => abrirModal(false));
+	window.addEventListener('mostrar-espera-registro', () => abrirModal(true));
+
+	formRegistro?.addEventListener('submit', async (e) => {
+		e.preventDefault();
+		ocultarError();
+
+		if (btnCrear) btnCrear.disabled = true;
+		if (textoCrear) textoCrear.textContent = 'Creando solicitud...';
+
+		try {
+			const res = await fetch('/api/auth/registro', {
+				method: 'POST',
+				headers: { 'Content-Type': 'application/json' },
+				body: JSON.stringify({
+					nombre: inputNombre?.value.trim() || '',
+					email: inputEmail?.value.trim() || '',
+					puesto: selectArea?.value || '',
+					password: inputPassword?.value || '',
+				}),
+			});
+
+			const data = await res.json();
+			if (!res.ok) {
+				mostrarError(data.error || 'No se pudo completar el registro.');
+				if (btnCrear) btnCrear.disabled = false;
+				if (textoCrear) textoCrear.textContent = 'Crear';
+				return;
+			}
+
+			formRegistro.reset();
+			if (btnCrear) btnCrear.disabled = false;
+			if (textoCrear) textoCrear.textContent = 'Crear';
+			mostrarVistaEspera();
+		} catch {
+			mostrarError('No se pudo conectar con el servidor.');
+			if (btnCrear) btnCrear.disabled = false;
+			if (textoCrear) textoCrear.textContent = 'Crear';
+		}
+	});
+</script>

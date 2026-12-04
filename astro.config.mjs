@@ -16,7 +16,7 @@ Object.assign(process.env, env);
 export default defineConfig({
     output: 'server',
     adapter: vercel(),
-    site: 'https://example.com',
+    site: 'https://proyect-bitacora.vercel.app',
     integrations: [mdx(), sitemap(), icon()],
     vite: {
         plugins: [tailwindcss()],

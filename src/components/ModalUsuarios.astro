@@ -1,0 +1,507 @@
+---
+import { Icon } from 'astro-icon/components';
+
+interface Props {
+	usuarioActualId: string;
+}
+
+const { usuarioActualId } = Astro.props;
+---
+
+<div
+	id="modal-usuarios"
+	data-usuario-actual={usuarioActualId}
+	class="fixed inset-0 z-100 flex items-center justify-center bg-slate-950/75 backdrop-blur-sm p-4 opacity-0 pointer-events-none transition-opacity duration-200"
+	aria-hidden="true"
+>
+	<div
+		id="modal-usuarios-contenido"
+		class="w-full max-w-2xl max-h-[88vh] flex flex-col rounded-2xl border border-tema/50 bg-tema-fondo/95 shadow-2xl shadow-black/75 p-5 transform scale-95 transition-transform duration-200"
+	>
+		<!-- Cabecera -->
+		<div class="flex items-center justify-between border-b border-tema/30 pb-3 mb-3 shrink-0">
+			<div class="flex items-center gap-2.5">
+				<div class="p-2 rounded-xl bg-tema/15 border border-tema/40 text-tema">
+					<Icon name="lucide:users" is:inline class="w-5 h-5" />
+				</div>
+				<div>
+					<h2 class="text-base font-bold text-tema">Usuarios Registrados</h2>
+					<p class="text-xs text-slate-300">Valida solicitudes nuevas y gestiona los perfiles</p>
+				</div>
+			</div>
+
+			<div class="flex items-center gap-1.5">
+				<button
+					type="button"
+					id="btn-refrescar-usuarios"
+					class="p-1.5 rounded-xl text-slate-400 hover:text-tema hover:bg-tema/10 transition-colors cursor-pointer"
+					title="Actualizar listas"
+				>
+					<Icon name="lucide:refresh-cw" is:inline class="w-4 h-4" />
+				</button>
+				<button
+					type="button"
+					id="btn-cerrar-usuarios"
+					class="p-1.5 rounded-xl text-slate-400 hover:text-tema hover:bg-tema/10 transition-colors cursor-pointer"
+					title="Cerrar"
+				>
+					<Icon name="lucide:x" is:inline class="w-4 h-4" />
+				</button>
+			</div>
+		</div>
+
+		<!-- Pestañas -->
+		<div class="grid grid-cols-2 gap-2 p-1 rounded-xl bg-slate-950/50 border border-tema/25 mb-3 shrink-0">
+			<button
+				type="button"
+				id="tab-pendientes"
+				class="flex items-center justify-center gap-2 py-2 px-3 rounded-lg text-xs font-semibold transition-all cursor-pointer bg-tema/15 text-tema border border-tema/40"
+			>
+				<span>Esperando validación</span>
+				<span id="count-pendientes" class="px-1.5 py-0.5 rounded-full bg-amber-400 text-slate-950 text-[10px] font-bold leading-none">0</span>
+			</button>
+
+			<button
+				type="button"
+				id="tab-aprobados"
+				class="flex items-center justify-center gap-2 py-2 px-3 rounded-lg text-xs font-semibold transition-all cursor-pointer text-slate-300 hover:text-white border border-transparent"
+			>
+				<span>Perfiles registrados</span>
+				<span id="count-aprobados" class="px-1.5 py-0.5 rounded-full bg-slate-700 text-slate-200 text-[10px] font-bold leading-none">0</span>
+			</button>
+		</div>
+
+		<!-- Mensaje de estado -->
+		<div id="usuarios-feedback" class="hidden items-center gap-2 px-3 py-2 mb-3 rounded-xl text-xs shrink-0"></div>
+
+		<!-- Listas -->
+		<div class="overflow-y-auto pr-1 flex-1 min-h-48">
+			<div id="usuarios-cargando" class="py-10 text-center text-xs text-slate-400">
+				Cargando usuarios...
+			</div>
+
+			<div id="lista-pendientes" class="hidden flex-col gap-2.5"></div>
+			<div id="lista-aprobados" class="hidden flex-col gap-2.5"></div>
+		</div>
+	</div>
+</div>
+
+<script>
+	interface PerfilItem {
+		id: string;
+		nombre: string;
+		email: string;
+		puesto: string;
+		rol: 'admin' | 'tecnico';
+		estado: 'pendiente' | 'aprobado';
+		created_at?: string;
+	}
+
+	const AREAS_DISPONIBLES = [
+		'Almacén',
+		'Cajas',
+		'Caseta',
+		'Contabilidad',
+		'Flotilla',
+		'Logística',
+		'Mesa de Control',
+		'RRHH',
+		'Soporte Técnico',
+		'Ventas',
+	];
+
+	const modal = document.getElementById('modal-usuarios');
+	const contenido = document.getElementById('modal-usuarios-contenido');
+	const usuarioActualId = modal?.getAttribute('data-usuario-actual') || '';
+
+	const btnCerrar = document.getElementById('btn-cerrar-usuarios');
+	const btnRefrescar = document.getElementById('btn-refrescar-usuarios');
+	const tabPendientes = document.getElementById('tab-pendientes');
+	const tabAprobados = document.getElementById('tab-aprobados');
+	const countPendientes = document.getElementById('count-pendientes');
+	const countAprobados = document.getElementById('count-aprobados');
+	const feedback = document.getElementById('usuarios-feedback');
+	const cargando = document.getElementById('usuarios-cargando');
+	const listaPendientes = document.getElementById('lista-pendientes');
+	const listaAprobados = document.getElementById('lista-aprobados');
+
+	let pestanaActual: 'pendientes' | 'aprobados' = 'pendientes';
+	let usuariosCache: PerfilItem[] = [];
+
+	const mostrarFeedback = (msg: string, tipo: 'ok' | 'error') => {
+		if (!feedback) return;
+		feedback.textContent = msg;
+		feedback.className =
+			tipo === 'ok'
+				? 'flex items-center gap-2 px-3 py-2 mb-3 rounded-xl text-xs shrink-0 bg-emerald-500/15 border border-emerald-400/40 text-emerald-300'
+				: 'flex items-center gap-2 px-3 py-2 mb-3 rounded-xl text-xs shrink-0 bg-rose-500/15 border border-rose-400/40 text-rose-300';
+		setTimeout(() => {
+			feedback.classList.add('hidden');
+			feedback.classList.remove('flex');
+		}, 3500);
+	};
+
+	const aplicarPestana = (pestana: 'pendientes' | 'aprobados') => {
+		pestanaActual = pestana;
+		const esPend = pestana === 'pendientes';
+
+		tabPendientes?.classList.toggle('bg-tema/15', esPend);
+		tabPendientes?.classList.toggle('text-tema', esPend);
+		tabPendientes?.classList.toggle('border-tema/40', esPend);
+		tabPendientes?.classList.toggle('text-slate-300', !esPend);
+		tabPendientes?.classList.toggle('border-transparent', !esPend);
+
+		tabAprobados?.classList.toggle('bg-tema/15', !esPend);
+		tabAprobados?.classList.toggle('text-tema', !esPend);
+		tabAprobados?.classList.toggle('border-tema/40', !esPend);
+		tabAprobados?.classList.toggle('text-slate-300', esPend);
+		tabAprobados?.classList.toggle('border-transparent', esPend);
+
+		listaPendientes?.classList.toggle('hidden', !esPend);
+		listaPendientes?.classList.toggle('flex', esPend);
+		listaAprobados?.classList.toggle('hidden', esPend);
+		listaAprobados?.classList.toggle('flex', !esPend);
+	};
+
+	const crearMensajeVacio = (texto: string) => {
+		const box = document.createElement('div');
+		box.className =
+			'py-8 px-4 text-center text-xs text-slate-400 border border-dashed border-tema/25 rounded-xl bg-slate-950/30';
+		box.textContent = texto;
+		return box;
+	};
+
+	const formatearFecha = (iso?: string) => {
+		if (!iso) return '';
+		const d = new Date(iso);
+		return Number.isNaN(d.getTime())
+			? ''
+			: d.toLocaleDateString('es-MX', { day: '2-digit', month: 'short', year: 'numeric' });
+	};
+
+	const crearTarjetaPendiente = (u: PerfilItem) => {
+		const card = document.createElement('div');
+		card.className =
+			'flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-xl border border-amber-400/35 bg-slate-900/60';
+
+		const info = document.createElement('div');
+		info.className = 'min-w-0 flex flex-col gap-0.5';
+
+		const nombre = document.createElement('p');
+		nombre.className = 'text-sm font-bold text-white truncate';
+		nombre.textContent = u.nombre;
+
+		const email = document.createElement('p');
+		email.className = 'text-xs text-slate-300 truncate';
+		email.textContent = u.email;
+
+		const meta = document.createElement('p');
+		meta.className = 'text-[11px] text-amber-300/90 mt-0.5';
+		const fecha = formatearFecha(u.created_at);
+		meta.textContent = fecha ? `Área: ${u.puesto} • ${fecha}` : `Área: ${u.puesto}`;
+
+		info.append(nombre, email, meta);
+
+		const acciones = document.createElement('div');
+		acciones.className = 'flex items-center gap-2 shrink-0';
+
+		const selectRol = document.createElement('select');
+		selectRol.className =
+			'px-2 py-1.5 text-xs rounded-lg bg-tema-fondo text-slate-200 border border-tema/40 focus:outline-none focus:border-tema cursor-pointer scheme-dark';
+		selectRol.innerHTML =
+			'<option value="tecnico">Técnico</option><option value="admin">Admin</option>';
+
+		const btnAprobar = document.createElement('button');
+		btnAprobar.type = 'button';
+		btnAprobar.className =
+			'px-3 py-1.5 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-400/40 text-xs font-semibold cursor-pointer transition-colors';
+		btnAprobar.textContent = 'Aprobar';
+
+		const btnRechazar = document.createElement('button');
+		btnRechazar.type = 'button';
+		btnRechazar.className =
+			'px-3 py-1.5 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 border border-rose-400/40 text-xs font-semibold cursor-pointer transition-colors';
+		btnRechazar.textContent = 'Rechazar';
+
+		btnAprobar.addEventListener('click', async () => {
+			btnAprobar.disabled = true;
+			btnRechazar.disabled = true;
+			btnAprobar.textContent = '...';
+
+			const res = await fetch('/api/admin/usuarios', {
+				method: 'PATCH',
+				headers: { 'Content-Type': 'application/json' },
+				body: JSON.stringify({ id: u.id, accion: 'aprobar', rol: selectRol.value }),
+			});
+
+			if (res.ok) {
+				mostrarFeedback(`Perfil de ${u.nombre} aprobado.`, 'ok');
+				await cargarUsuarios(false);
+			} else {
+				const err = await res.json().catch(() => ({}));
+				mostrarFeedback(err.error || 'No se pudo aprobar el perfil.', 'error');
+				btnAprobar.disabled = false;
+				btnRechazar.disabled = false;
+				btnAprobar.textContent = 'Aprobar';
+			}
+		});
+
+		btnRechazar.addEventListener('click', async () => {
+			btnAprobar.disabled = true;
+			btnRechazar.disabled = true;
+			btnRechazar.textContent = '...';
+
+			const res = await fetch('/api/admin/usuarios', {
+				method: 'DELETE',
+				headers: { 'Content-Type': 'application/json' },
+				body: JSON.stringify({ id: u.id }),
+			});
+
+			if (res.ok) {
+				mostrarFeedback(`Solicitud de ${u.nombre} rechazada.`, 'ok');
+				await cargarUsuarios(false);
+			} else {
+				const err = await res.json().catch(() => ({}));
+				mostrarFeedback(err.error || 'No se pudo rechazar la solicitud.', 'error');
+				btnAprobar.disabled = false;
+				btnRechazar.disabled = false;
+				btnRechazar.textContent = 'Rechazar';
+			}
+		});
+
+		acciones.append(selectRol, btnAprobar, btnRechazar);
+		card.append(info, acciones);
+		return card;
+	};
+
+	const crearTarjetaAprobado = (u: PerfilItem) => {
+		const esActual = u.id === usuarioActualId;
+		const card = document.createElement('div');
+		card.className =
+			'flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-xl border border-tema/30 bg-slate-900/60';
+
+		const info = document.createElement('div');
+		info.className = 'min-w-0 flex flex-col gap-0.5';
+
+		const filaNombre = document.createElement('div');
+		filaNombre.className = 'flex items-center gap-2 min-w-0';
+
+		const nombre = document.createElement('p');
+		nombre.className = 'text-sm font-bold text-white truncate';
+		nombre.textContent = u.nombre;
+		filaNombre.appendChild(nombre);
+
+		if (esActual) {
+			const tagTu = document.createElement('span');
+			tagTu.className =
+				'px-1.5 py-0.5 rounded-md bg-tema/20 border border-tema/40 text-tema text-[10px] font-bold shrink-0';
+			tagTu.textContent = 'Tú';
+			filaNombre.appendChild(tagTu);
+		}
+
+		const email = document.createElement('p');
+		email.className = 'text-xs text-slate-300 truncate';
+		email.textContent = u.email;
+
+		info.append(filaNombre, email);
+
+		const controles = document.createElement('div');
+		controles.className = 'flex flex-wrap items-center gap-2 shrink-0';
+
+		const selectArea = document.createElement('select');
+		selectArea.className =
+			'px-2 py-1.5 text-xs rounded-lg bg-tema-fondo text-slate-200 border border-tema/35 focus:outline-none focus:border-tema cursor-pointer scheme-dark';
+		const opcionesArea = AREAS_DISPONIBLES.includes(u.puesto)
+			? AREAS_DISPONIBLES
+			: [u.puesto, ...AREAS_DISPONIBLES];
+		opcionesArea.forEach((area) => {
+			const opt = document.createElement('option');
+			opt.value = area;
+			opt.textContent = area;
+			if (area === u.puesto) opt.selected = true;
+			selectArea.appendChild(opt);
+		});
+
+		const selectRol = document.createElement('select');
+		selectRol.disabled = esActual;
+		selectRol.className =
+			'px-2 py-1.5 text-xs rounded-lg bg-tema-fondo text-slate-200 border border-tema/35 focus:outline-none focus:border-tema cursor-pointer scheme-dark disabled:opacity-50 disabled:cursor-not-allowed';
+		[
+			{ value: 'tecnico', label: 'Técnico' },
+			{ value: 'admin', label: 'Admin' },
+		].forEach((r) => {
+			const opt = document.createElement('option');
+			opt.value = r.value;
+			opt.textContent = r.label;
+			if (r.value === u.rol) opt.selected = true;
+			selectRol.appendChild(opt);
+		});
+
+		const guardarCambios = async () => {
+			const res = await fetch('/api/admin/usuarios', {
+				method: 'PATCH',
+				headers: { 'Content-Type': 'application/json' },
+				body: JSON.stringify({
+					id: u.id,
+					accion: 'actualizar',
+					puesto: selectArea.value,
+					rol: selectRol.value,
+				}),
+			});
+			if (res.ok) {
+				mostrarFeedback(`Perfil de ${u.nombre} actualizado.`, 'ok');
+				await cargarUsuarios(false);
+			} else {
+				const err = await res.json().catch(() => ({}));
+				mostrarFeedback(err.error || 'No se pudo actualizar el perfil.', 'error');
+				await cargarUsuarios(false);
+			}
+		};
+
+		selectArea.addEventListener('change', guardarCambios);
+		selectRol.addEventListener('change', guardarCambios);
+
+		controles.append(selectArea, selectRol);
+
+		if (!esActual) {
+			const btnEliminar = document.createElement('button');
+			btnEliminar.type = 'button';
+			btnEliminar.className =
+				'px-2.5 py-1.5 rounded-lg bg-rose-500/15 hover:bg-rose-500/30 text-rose-300 border border-rose-400/35 text-xs font-semibold cursor-pointer transition-colors';
+			btnEliminar.textContent = 'Eliminar';
+
+			let confirmando = false;
+			let timerReset: number | undefined;
+
+			btnEliminar.addEventListener('click', async () => {
+				if (!confirmando) {
+					confirmando = true;
+					btnEliminar.textContent = '¿Confirmar?';
+					btnEliminar.classList.add('bg-rose-500', 'text-white');
+					timerReset = window.setTimeout(() => {
+						confirmando = false;
+						btnEliminar.textContent = 'Eliminar';
+						btnEliminar.classList.remove('bg-rose-500', 'text-white');
+					}, 3000);
+					return;
+				}
+
+				if (timerReset) clearTimeout(timerReset);
+				btnEliminar.disabled = true;
+				btnEliminar.textContent = '...';
+
+				const res = await fetch('/api/admin/usuarios', {
+					method: 'DELETE',
+					headers: { 'Content-Type': 'application/json' },
+					body: JSON.stringify({ id: u.id }),
+				});
+
+				if (res.ok) {
+					mostrarFeedback(`Usuario ${u.nombre} eliminado.`, 'ok');
+					await cargarUsuarios(false);
+				} else {
+					const err = await res.json().catch(() => ({}));
+					mostrarFeedback(err.error || 'No se pudo eliminar el usuario.', 'error');
+					btnEliminar.disabled = false;
+					btnEliminar.textContent = 'Eliminar';
+				}
+			});
+
+			controles.appendChild(btnEliminar);
+		}
+
+		card.append(info, controles);
+		return card;
+	};
+
+	const renderizarListas = (autoElegirPestana: boolean) => {
+		const pendientes = usuariosCache.filter((u) => u.estado === 'pendiente');
+		const aprobados = usuariosCache.filter((u) => u.estado === 'aprobado');
+
+		if (countPendientes) countPendientes.textContent = String(pendientes.length);
+		if (countAprobados) countAprobados.textContent = String(aprobados.length);
+
+		window.dispatchEvent(
+			new CustomEvent('actualizar-badge-pendientes', { detail: { total: pendientes.length } })
+		);
+
+		if (listaPendientes) {
+			listaPendientes.innerHTML = '';
+			if (pendientes.length === 0) {
+				listaPendientes.appendChild(crearMensajeVacio('No hay perfiles esperando validación.'));
+			} else {
+				pendientes.forEach((u) => listaPendientes.appendChild(crearTarjetaPendiente(u)));
+			}
+		}
+
+		if (listaAprobados) {
+			listaAprobados.innerHTML = '';
+			if (aprobados.length === 0) {
+				listaAprobados.appendChild(crearMensajeVacio('Aún no hay perfiles registrados.'));
+			} else {
+				aprobados.forEach((u) => listaAprobados.appendChild(crearTarjetaAprobado(u)));
+			}
+		}
+
+		if (autoElegirPestana) {
+			aplicarPestana(pendientes.length > 0 ? 'pendientes' : 'aprobados');
+		} else {
+			aplicarPestana(pestanaActual);
+		}
+	};
+
+	const cargarUsuarios = async (autoElegirPestana = true) => {
+		cargando?.classList.remove('hidden');
+		listaPendientes?.classList.add('hidden');
+		listaAprobados?.classList.add('hidden');
+
+		try {
+			const res = await fetch('/api/admin/usuarios');
+			const data = await res.json();
+			if (!res.ok) {
+				throw new Error(data.error || 'No se pudo cargar la lista');
+			}
+			usuariosCache = data.usuarios || [];
+			cargando?.classList.add('hidden');
+			renderizarListas(autoElegirPestana);
+		} catch (err) {
+			if (cargando) {
+				cargando.classList.remove('hidden');
+				cargando.textContent =
+					err instanceof Error ? err.message : 'Error al cargar los usuarios.';
+			}
+		}
+	};
+
+	const abrirModal = () => {
+		modal?.classList.remove('opacity-0', 'pointer-events-none');
+		modal?.setAttribute('aria-hidden', 'false');
+		contenido?.classList.remove('scale-95');
+		contenido?.classList.add('scale-100');
+		cargarUsuarios(true);
+	};
+
+	const cerrarModal = () => {
+		modal?.classList.add('opacity-0', 'pointer-events-none');
+		modal?.setAttribute('aria-hidden', 'true');
+		contenido?.classList.remove('scale-100');
+		contenido?.classList.add('scale-95');
+	};
+
+	tabPendientes?.addEventListener('click', () => aplicarPestana('pendientes'));
+	tabAprobados?.addEventListener('click', () => aplicarPestana('aprobados'));
+	btnRefrescar?.addEventListener('click', () => cargarUsuarios(false));
+	btnCerrar?.addEventListener('click', cerrarModal);
+
+	modal?.addEventListener('click', (e) => {
+		if (e.target === modal) cerrarModal();
+	});
+
+	document.addEventListener('keydown', (e) => {
+		if (e.key === 'Escape' && modal?.getAttribute('aria-hidden') === 'false') {
+			cerrarModal();
+		}
+	});
+
+	window.addEventListener('abrir-modal-usuarios', abrirModal);
+</script>

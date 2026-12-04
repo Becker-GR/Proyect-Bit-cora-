@@ -4,9 +4,16 @@ import VistasRapidas from './VistasRapidas.astro';
 interface Props {
 	nombre?: string;
 	puesto?: string;
+	esAdmin?: boolean;
+	pendientesCount?: number;
 }
 
-const { nombre = 'Admin TI', puesto = 'Soporte Técnico' } = Astro.props;
+const { 
+	nombre = 'Admin TI',
+	puesto = 'Soporte Técnico',
+	esAdmin = false,
+	pendientesCount = 0,
+} = Astro.props;
 ---
 
 <!-- Botón flotante para desplegar el menú -->
@@ -94,6 +101,30 @@ const { nombre = 'Admin TI', puesto = 'Soporte Técnico' } = Astro.props;
 
 		<VistasRapidas />
 
+		{esAdmin && (
+			<div class="flex flex-col gap-2 pt-4 mt-1 border-t border-tema/40">
+				<span class="text-xs font-semibold text-tema/80 uppercase tracking-wider px-1">
+					Administración
+				</span>
+				<button
+					type="button"
+					id="btn-usuarios-registrados"
+					class="w-full flex items-center justify-between gap-2 px-3.5 py-2.5 text-xs md:text-sm rounded-xl text-slate-200 hover:text-tema hover:bg-tema/10 border border-tema/30 hover:border-tema/60 transition-all cursor-pointer hover:scale-[1.02] active:scale-95"
+				>
+					<span class="flex items-center gap-3 min-w-0">
+						<Icon name="lucide:users" class="w-4 h-4 md:w-4.5 md:h-4.5 text-tema shrink-0" />
+						<span class="truncate font-medium">Usuarios</span>
+					</span>
+					<span
+						id="badge-usuarios-pendientes"
+						class={`px-1.5 py-0.5 rounded-full bg-amber-400 text-slate-950 text-[10px] font-bold leading-none shrink-0 ${pendientesCount > 0 ? '' : 'hidden'}`}
+					>
+						{pendientesCount}
+					</span>
+				</button>
+			</div>
+		)}
+
 	</nav>
 </aside>
 
@@ -178,6 +209,25 @@ const { nombre = 'Admin TI', puesto = 'Soporte Técnico' } = Astro.props;
 	const btnCancelarLogout = document.getElementById('btn-cancelar-logout');
 	const btnConfirmarLogout = document.getElementById('btn-confirmar-logout') as HTMLButtonElement | null;
 	const btnPersonalizacion = document.getElementById('btn-personalizacion');
+	
+	const btnUsuarios = document.getElementById('btn-usuarios-registrados');
+	const badgePendientes = document.getElementById('badge-usuarios-pendientes')
+
+	btnUsuarios?.addEventListener('click', (e) => {
+		e.stopPropagation();
+		if (window.innerWidth < 768) {
+			cerrarSidebar();
+		}
+		window.dispatchEvent(new CustomEvent('abrir-modal-usuarios'));
+	});
+
+	window.addEventListener('actualizar-badge-pendientes', (e: Event) => {
+		const total = (e as CustomEvent).detail?.total?? 0;
+
+		if (!badgePendientes) return;
+		badgePendientes.textContent = String(total);
+		badgePendientes.classList.toggle('hidden', total <= 0);
+	});
 
 	btnPersonalizacion?.addEventListener('click', (e) => {
 		e.stopPropagation();
