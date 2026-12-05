@@ -4,6 +4,7 @@ import VistasRapidas from './VistasRapidas.astro';
 interface Props {
 	nombre?: string;
 	puesto?: string;
+	avatarUrl?: string;
 	esAdmin?: boolean;
 	pendientesCount?: number;
 }
@@ -11,6 +12,7 @@ interface Props {
 const { 
 	nombre = 'Admin TI',
 	puesto = 'Soporte Técnico',
+	avatarUrl = '',
 	esAdmin = false,
 	pendientesCount = 0,
 } = Astro.props;
@@ -64,9 +66,25 @@ const {
 
 			<div class="absolute left-0 top-full mt-2 w-full z-50 bg-tema-fondo/95 md:bg-tema-fondo/90 border border-tema/60 rounded-2xl p-3 shadow-2xl shadow-black/80 backdrop-blur-md flex flex-col gap-2">
 				<div class="backdrop-blur-sm flex items-center gap-3 p-2 bg-tema-fondo/30 rounded-xl border border-tema/20">
-					<div class="w-10 h-10 rounded-full bg-tema-400/20 border border-tema/50 flex items-center justify-center shrink-0 overflow-hidden">
-						<Icon name="lucide:user" class="w-6 h-6 text-tema" />
-					</div>
+					<label
+						for="input-avatar-perfil"
+						class="group/avatar relative w-10 h-10 rounded-full bg-tema-400/20 border border-tema/50 hover:border-tema flex items-center justify-center shrink-0 overflow-hidden cursor-pointer"
+						title="Cambiar foto de perfil"
+					>
+						<input type="file" id="input-avatar-perfil" accept="image/*" class="sr-only" />
+						<img
+							id="perfil-avatar-img"
+							src={avatarUrl || ''}
+							alt={`Avatar de ${nombre}`}
+							class={`w-full h-full object-cover ${avatarUrl ? '' : 'hidden'}`}
+						/>
+						<span id="perfil-avatar-icono" class={avatarUrl ? 'hidden' : 'flex items-center justify-center'}>
+							<Icon name="lucide:user" class="w-6 h-6 text-tema" />
+						</span>
+						<span class="absolute inset-0 bg-black/55 opacity-0 group-hover/avatar:opacity-100 transition-opacity flex items-center justify-center text-white">
+							<Icon name="lucide:camera" class="w-4 h-4" />
+						</span>
+					</label>
 
 					<div class="overflow-hidden">
 						<p id="perfil-nombre-usuario" class="text-[15px] font-bold text-white truncate">{nombre}</p>
@@ -176,6 +194,10 @@ const {
 	const btnCerrarSesion = document.getElementById('btn-cerrar-sesion');
 	const profileMenu = document.getElementById('profile-dropdown');
 	const layoutWrapper = document.getElementById('layout-wrapper');
+
+	const inputAvatar = document.getElementById('input-avatar-perfil') as HTMLInputElement | null;
+	const imgAvatar = document.getElementById('perfil-avatar-img') as HTMLImageElement | null;
+	const iconoAvatar = document.getElementById('perfil-avatar-icono');
 
 	const abrirSidebar = () => {
 		sidebar?.classList.remove('sidebar-oculto');
@@ -291,4 +313,32 @@ const {
 	});
 
 	window.addEventListener('cerrar-sidebar-izq', cerrarSidebar);
+
+	inputAvatar?.addEventListener('change', async () => {
+		const file = inputAvatar.files?.[0];
+
+		if (!file) return;
+
+		const  formData = new FormData();
+		formData.append('avatar', file);
+
+		try {
+			const res = await fetch('/api/perfil/avatar', {
+				method: 'POST',
+				body: formData,
+			});
+			const data = await res.json();
+			if (res.ok && data.avatar_url && imgAvatar) {
+				imgAvatar.src = data.avatar_url;
+				imgAvatar.classList.remove('hidden');
+				iconoAvatar?.classList.add('hidden');
+			} else {
+				alert(data.error || 'No se pudo actualizar la foto de perfil.');
+			}
+		} catch {
+			alert('Error de la conexión al subir la imagen.');
+		} finally {
+			inputAvatar.value = '';
+		}
+	});
 </script>

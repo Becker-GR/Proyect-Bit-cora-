@@ -57,7 +57,13 @@ if (esAdmin) {
 
 	<body class="overflow-x-hidden" >
 		<div id="layout-wrapper" class="bg-linear-to-br bg-tema-fondo via-tema-via text-slate-100 min-h-screen p-4">
-			<SidebarIzquierdo nombre={nombreUsuario} puesto={puestoUsuario} esAdmin={esAdmin} pendientesCount={pendientesCount} />
+			<SidebarIzquierdo
+				nombre={nombreUsuario}
+				puesto={puestoUsuario}
+				avatarUrl={perfil.avatar_url || ''}
+				esAdmin={esAdmin}
+				pendientesCount={pendientesCount}
+			/>
 
 			<SidebarDerecho />
 			
