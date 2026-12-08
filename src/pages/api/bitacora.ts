@@ -1,18 +1,19 @@
 import type { APIRoute, AstroCookies } from 'astro';
-import { supabase, obtenerSesion } from '../../lib/supabase';
+import { supabase, obtenerSesionConPerfil } from '../../lib/supabase';
 
 const verificarAcceso = async (cookies: AstroCookies) => {
-	const user = await obtenerSesion(cookies);
-	if (!user) {
+	const sesion = await obtenerSesionConPerfil(cookies);
+	if (!sesion) {
 		return {
 			user: null,
+			perfil: null,
 			errorResponse: new Response(JSON.stringify({ error: 'No autorizado' }), {
 				status: 401,
 				headers: { 'Content-Type': 'application/json' },
 			}),
 		};
 	}
-	return { user, errorResponse: null };
+	return { user: sesion.user, perfil: sesion.perfil, errorResponse: null };
 };
 
 export const GET: APIRoute = async ({ cookies }) => {
@@ -39,7 +40,7 @@ export const GET: APIRoute = async ({ cookies }) => {
 
 export const POST: APIRoute = async ({ request, cookies }) => {
 	try {
-		const { user, errorResponse } = await verificarAcceso(cookies);
+		const { user, perfil, errorResponse } = await verificarAcceso(cookies);
 		if (errorResponse) return errorResponse;
 
 		const formData = await request.formData();
@@ -54,9 +55,8 @@ export const POST: APIRoute = async ({ request, cookies }) => {
 		const tipoServicio = formData.get('tipoServicio')?.toString() || '';
 		const estatus = formData.get('estatus')?.toString() || 'Pendiente';
 		const perfilTecnico =
-			user?.user_metadata?.nombre ||
+			perfil?.nombre ||
 			user?.email?.split('@')[0] ||
-			formData.get('perfilTecnico')?.toString() ||
 			'Admin TI';
 
 		let evidencia_url: string | null = null;

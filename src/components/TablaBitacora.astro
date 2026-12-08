@@ -1,6 +1,7 @@
 ---
 import { Icon } from "astro-icon/components";
 import FiltroBitacora from "./FiltroBitacora.astro";
+import BurbujaPerfil from "./BurbujaPerfil.astro";
 import { supabase } from "../lib/supabase";
 
 const { data: registros, error } = await supabase
@@ -11,6 +12,26 @@ const { data: registros, error } = await supabase
 if (error) {
 	console.error("Error cargando bitácora:", error.message);
 }
+
+const { data: perfiles } = await supabase
+	.from('perfiles')
+	.select('nombre, puesto, rol, avatar_url')
+	.eq('estado', 'aprobado');
+
+const avataresPorNombre = new Map<string, string>();
+const perfilesPublicos: Record<string, { nombre: string; puesto: string; rol: string; avatar_url: string }> = {};
+
+perfiles?.forEach((p) => {
+	if (!p.nombre) return;
+	const clave = p.nombre.trim().toLowerCase();
+	if (p.avatar_url) avataresPorNombre.set(clave, p.avatar_url);
+	perfilesPublicos[clave] = {
+		nombre: p.nombre,
+		puesto: p.puesto || 'Soporte Técnico',
+		rol: p.rol || 'tecnico',
+		avatar_url: p.avatar_url || '',
+	};
+});
 
 const obtenerClaveEquipo = (tipo: string) => {
 	const t = (tipo || '').toLowerCase().trim();
@@ -82,7 +103,7 @@ const columnasOrdenables = [
 	<div class="w-full overflow-x-auto pb-2">
 		<div class="min-w-[960px] flex flex-col gap-2 2xl:gap-3">
 
-			<div class="grid grid-cols-[90px_1.2fr_1.5fr_1.2fr_125px_75px_75px] 2xl:grid-cols-[110px_1.2fr_1.6fr_1.3fr_140px_85px_85px] gap-4 px-5 py-2 2xl:px-6 2xl:py-3 text-tema text-[14px] 2xl:text-sm font-semibold select-none text-shadow-lg text-shadow-tema-600 border border-tema/50 rounded-2xl bg-tema-fondo/50 shadow-2xl shadow-tema-fondo">
+			<div class="grid grid-cols-[90px_1.2fr_1.5fr_1.2fr_125px_75px_75px] 2xl:grid-cols-[110px_1.2fr_1.6fr_1.3fr_140px_85px_85px] gap-4 px-5 py-2 2xl:px-6 2xl:py-3 text-tema text-[14px] 2xl:text-sm font-semibold select-none text-shadow-lg text-shadow-tema-600 border border-tema/50 rounded-2xl bg-tema-fondo/50">
 				{columnasOrdenables.map((col) => (
 					<button
 						type="button"
@@ -103,7 +124,7 @@ const columnasOrdenables = [
 	<div id="contenedor-registros" class="flex flex-col gap-2.5 2xl:gap-3">
 
 			<template id="template-registro">
-				<div class="tarjeta-registro grid grid-cols-[90px_1.2fr_1.5fr_1.2fr_125px_75px_75px] 2xl:grid-cols-[110px_1.2fr_1.6fr_1.3fr_140px_85px_85px] gap-4 items-center px-5 py-2 2xl:px-6 2xl:py-3 rounded-2xl border border-tema/40 bg-tema-fondo/50 shadow-lg shadow-black/40 hover:border-tema hover:bg-tema-fondo/80 transition-all duration-200">
+				<div class="tarjeta-registro grid grid-cols-[90px_1.2fr_1.5fr_1.2fr_125px_75px_75px] 2xl:grid-cols-[110px_1.2fr_1.6fr_1.3fr_140px_85px_85px] gap-4 items-center px-5 py-2 2xl:px-6 2xl:py-3 rounded-2xl border border-tema/40 bg-tema-fondo/50 hover:border-tema hover:bg-tema-fondo/80 transition-all duration-200">
 					<div>
 						<span data-slot="fecha" class="text-slate-200 font-medium text-sm 2xl:text-sm">07/11/2026</span>
 					</div>
@@ -152,8 +173,22 @@ const columnasOrdenables = [
 					<div class="min-w-0">
 						<p data-slot="tipoServicio" class="font-medium text-slate-200 text-[13px] 2xl:text-sm truncate">Mantenimiento Preventivo</p>
 						
-						
-						<p class="text-[11px] 2xl:text-xs text-slate-400 mt-0.5 font-semibold">Téc: <span data-slot="perfilTecnico" class="text-sky-300">Admin TI</span></p>
+							<p class="flex items-center gap-1.5 text-[11px] 2xl:text-xs text-slate-400 mt-0.5 font-semibold min-w-0">
+								<span>Téc:</span>
+								<button
+									type="button"
+									class="btn-ver-perfil-tec flex items-center gap-1.5 min-w-0 cursor-pointer rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tema"
+									title="Ver perfil del técnico"
+								>
+									<img
+										data-slot="avatarTecnico"
+										src=""
+										alt=""
+										class="w-6 h-6 rounded-full object-cover border border-tema/50 shrink-0 hidden"
+									/>
+									<span data-slot="perfilTecnico" class="transition-colors hover:text-tema text-emerald-400 truncate">Admin TI</span>
+								</button>
+							</p>
 					</div>
 					
 					<div class="flex justify-center">
@@ -193,14 +228,14 @@ const columnasOrdenables = [
 				const estatusLower = (reg.estatus || '').toLowerCase().trim();
 				const claveEquipo = obtenerClaveEquipo(reg.tipo_equipo);
 				const estiloBadge = estatusLower === 'concluido' || estatusLower === 'concluidos'
-					? { badge: 'border-teal-400/40 bg-teal-400/10 text-teal-300', dot: 'bg-teal-400' }
+					? { badge: 'border-emerald-400/40 bg-emerald-400/10 text-emerald-300', dot: 'bg-emerald-400' }
 					: estatusLower === 'en proceso'
-					? { badge: 'border-cyan-400/40 bg-cyan-400/10 text-cyan-300', dot: 'bg-cyan-400' }
+					? { badge: 'border-indigo-400/40 bg-indigo-400/10 text-indigo-300', dot: 'bg-indigo-400' }
 					: { badge: 'border-amber-400/40 bg-amber-400/10 text-amber-300', dot: 'bg-amber-400' };
 
 				return (
 					<div 
-						class="tarjeta-registro grid grid-cols-[90px_1.2fr_1.5fr_1.2fr_125px_75px_75px] 2xl:grid-cols-[110px_1.2fr_1.6fr_1.3fr_140px_85px_85px] gap-4 items-center px-5 py-2 2xl:px-6 2xl:py-3 rounded-2xl border border-tema/40 bg-tema-fondo/50 shadow-lg shadow-black/40 hover:border-tema hover:bg-tema-fondo/80 transition-all duration-200"
+						class="tarjeta-registro grid grid-cols-[90px_1.2fr_1.5fr_1.2fr_125px_75px_75px] 2xl:grid-cols-[110px_1.2fr_1.6fr_1.3fr_140px_85px_85px] gap-4 items-center px-5 py-2 2xl:px-6 2xl:py-3 rounded-2xl border border-tema/40 bg-tema-fondo/50 hover:border-tema hover:bg-tema-fondo/80 transition-all duration-200"
 						data-id={reg.id}
 					>
 						<div>
@@ -250,7 +285,30 @@ const columnasOrdenables = [
 
 						<div class="min-w-0">
 							<p data-slot="tipoServicio" class="font-bold text-slate-200 text-[13px] 2xl:text-sm truncate">{reg.tipo_servicio}</p>
-							<p class="text-[12px] 2xl:text-xs text-slate-400 mt-0.5 font-semibold">Téc: <span data-slot="perfilTecnico" class="text-sky-300">{reg.perfil_tecnico || 'Admin TI'}</span></p>
+							{(() => {
+								const nombreTec = reg.perfil_tecnico || 'Admin TI';
+								const avatarTec = avataresPorNombre.get(nombreTec.trim().toLowerCase()) || '';
+								return (
+									<p class="flex items-center gap-1.5 text-[12px] 2xl:text-xs text-slate-400 mt-0.5 font-semibold min-w-0">
+										<span>Téc:</span>
+										<button
+											type="button"
+											class="btn-ver-perfil-tec flex items-center gap-1.5 min-w-0 cursor-pointer rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tema"
+											title={`Ver perfil de ${nombreTec}`}
+										>
+											{avatarTec && (
+												<img
+													data-slot="avatarTecnico"
+													src={avatarTec}
+													alt={nombreTec}
+													class="w-6 h-6 rounded-full object-cover border border-tema/50 shrink-0"
+												/>
+											)}
+											<span data-slot="perfilTecnico" class="transition-colors hover:text-tema text-emerald-400 truncate">{nombreTec}</span>
+										</button>
+									</p>
+								);
+							})()}
 						</div>
 						
 						<div class="flex justify-center">
@@ -302,6 +360,8 @@ const columnasOrdenables = [
 	>
 		No se encontraron registros que coincidan con tu búsqueda o filtros.
 	</div>
+
+	<BurbujaPerfil perfilesPublicos={perfilesPublicos} />
 
 </div>
 

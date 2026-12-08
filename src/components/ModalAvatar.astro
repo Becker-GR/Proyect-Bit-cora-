@@ -1,0 +1,191 @@
+---
+import { Icon } from "astro-icon/components";
+
+const { nombre = 'Usuario', avatarUrl = '' } = Astro.props;
+
+interface Props {
+    nombre?: string;
+    avatarUrl?: string;
+}
+---
+
+<div
+    id="modal-avatar"
+    class="fixed inset-0 z-120 flex items-center justify-center bg-slate-950/75 backdrop-blur-sm p-4 opacity-0 pointer-events-none transition-opacity duration-200"
+    aria-hidden="true"
+>
+    <div
+        id="modal-avatar-contenido"
+        class="w-full max-w-xs rounded-2xl border border-tema/55 bg-tema-fondo/95 bg-linear-to-br via-tema-via-oscuro/45 shadow-2xl shadow-black/80 p-5 flex flex-col items-center gap-4 transform scale-95 transition-transform duration-200"
+    >
+        <div class="w-full flex items-center justify-between border-b border-tema/30 pb-2.5">
+            <h3 class="text-sm font-bold text-tema">Foto de Perfil</h3>
+            <button
+                type="button"
+                id="btn-cerrar-modal-avatar"
+                class="p-1 rounded-lg text-slate-400 hover:bg-tema/10 transition-colors cursor-pointer"
+                title="Cerrar"
+            >
+                <Icon name="lucide:x" is:inline class="w-4 h-4" />
+            </button>
+        </div>
+
+        <div class="w-36 h-36 rounded-full bg-tema-400/15 border-2 border-tema/60 flex items-center justify-center overflow-hidden shadow-xl">
+            <img
+                id="modal-avatar-preview"
+                src={avatarUrl}
+                alt={`Foto de ${nombre}`}
+                class={`w-full h-full object-cover ${avatarUrl ? '' : 'hidden'}`}
+            />
+            <span id="modal-avatar-icono" class={avatarUrl ? 'hidden' : 'flex items-center justify-center'}>
+                <Icon name="lucide:user" is:inline class="w-16 h-16 text-tema" />
+            </span>
+        </div>
+
+        <p id="modal-avatar-estado" class="text-[11px] text-slate-300 text-center">
+            Vista actual de tu foto de perfil
+        </p>
+
+        <div class="w-full flex flex-col gap-2">
+            <input type="file" id="input-nuevo-avatar" accept="image/*" class="sr-only" />
+
+            <label
+                for="input-nuevo-avatar"
+                class="w-full py-2 px-2 rounded-xl border border-tema/50 hover:border-tema bg-tema/10 hover:bg-tema/20 text-tema font-semibold text-xs flex items-center justify-center gap-2 cursor-pointer transition-colors"
+            >
+                <Icon name="lucide:image-plus" is:inline class="w-4 h-4" />
+                <span>Seleccionar otra imagen</span>
+            </label>
+        </div>
+
+        <div id="acciones-confirmar-avatar" class="hidden w-full items-center gap-2 pt-1">
+            <button
+                type="button"
+                id="btn-cancelar-avatar"
+                class="flex-1 py-2 px-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold cursor-pointer transition-colors"
+            >
+                Descartar
+            </button>
+
+            <button
+                type="button"
+                id="btn-guardar-avatar"
+                class="flex-1 py-2 px-3 rounded-xl bg-tema text-tema-fondo text-xs font-bold cursor-pointer transition-transform hover:scale-[1.02] active:scale-95"
+            >
+                Guardar foto
+            </button>
+        </div>
+    </div>
+</div>
+
+<script>
+	const modal = document.getElementById('modal-avatar');
+	const contenido = document.getElementById('modal-avatar-contenido');
+	const btnCerrar = document.getElementById('btn-cerrar-modal-avatar');
+	const inputArchivo = document.getElementById('input-nuevo-avatar') as HTMLInputElement | null;
+	const imgModal = document.getElementById('modal-avatar-preview') as HTMLImageElement | null;
+	const iconoModal = document.getElementById('modal-avatar-icono');
+	const estadoTexto = document.getElementById('modal-avatar-estado');
+	const cajaConfirmar = document.getElementById('acciones-confirmar-avatar');
+	const btnCancelar = document.getElementById('btn-cancelar-avatar');
+	const btnGuardar = document.getElementById('btn-guardar-avatar') as HTMLButtonElement | null;
+
+	const imgSidebar = document.getElementById('perfil-avatar-img') as HTMLImageElement | null;
+	const iconoSidebar = document.getElementById('perfil-avatar-icono');
+
+	let archivoPendiente: File | null = null;
+
+	const obtenerSrcActual = () =>
+		imgSidebar && !imgSidebar.classList.contains('hidden') ? imgSidebar.src : '';
+
+	const pintarImagenModal = (src: string) => {
+		if (!imgModal || !iconoModal) return;
+		if (src) {
+			imgModal.src = src;
+			imgModal.classList.remove('hidden');
+			iconoModal.classList.add('hidden');
+		} else {
+			imgModal.src = '';
+			imgModal.classList.add('hidden');
+			iconoModal.classList.remove('hidden');
+		}
+	};
+
+	const resetSeleccion = () => {
+		archivoPendiente = null;
+		if (inputArchivo) inputArchivo.value = '';
+		pintarImagenModal(obtenerSrcActual());
+		if (estadoTexto) estadoTexto.textContent = 'Vista actual de tu foto de perfil';
+		cajaConfirmar?.classList.add('hidden');
+		cajaConfirmar?.classList.remove('flex');
+	};
+
+	const abrirModal = () => {
+		resetSeleccion();
+		modal?.classList.remove('opacity-0', 'pointer-events-none');
+		modal?.setAttribute('aria-hidden', 'false');
+		contenido?.classList.remove('scale-95');
+		contenido?.classList.add('scale-100');
+	};
+
+	const cerrarModal = () => {
+		modal?.classList.add('opacity-0', 'pointer-events-none');
+		modal?.setAttribute('aria-hidden', 'true');
+		contenido?.classList.remove('scale-100');
+		contenido?.classList.add('scale-95');
+	};
+
+	inputArchivo?.addEventListener('change', () => {
+		const file = inputArchivo.files?.[0];
+		if (!file) return;
+
+		archivoPendiente = file;
+		const reader = new FileReader();
+		reader.onload = (e) => {
+			pintarImagenModal((e.target?.result as string) || '');
+			if (estadoTexto) estadoTexto.textContent = 'Vista previa (aún sin guardar)';
+			cajaConfirmar?.classList.remove('hidden');
+			cajaConfirmar?.classList.add('flex');
+		};
+		reader.readAsDataURL(file);
+	});
+
+	btnCancelar?.addEventListener('click', resetSeleccion);
+
+	btnGuardar?.addEventListener('click', async () => {
+		if (!archivoPendiente) return;
+		btnGuardar.disabled = true;
+		btnGuardar.textContent = 'Guardando...';
+
+		const formData = new FormData();
+		formData.append('avatar', archivoPendiente);
+
+		try {
+			const res = await fetch('/api/perfil/avatar', { method: 'POST', body: formData });
+			const data = await res.json();
+			if (res.ok && data.avatar_url && imgSidebar) {
+				imgSidebar.src = data.avatar_url;
+				imgSidebar.classList.remove('hidden');
+				iconoSidebar?.classList.add('hidden');
+				cerrarModal();
+			} else {
+				alert(data.error || 'No se pudo actualizar la foto de perfil.');
+			}
+		} catch {
+			alert('Error de conexión al subir la imagen.');
+		} finally {
+			btnGuardar.disabled = false;
+			btnGuardar.textContent = 'Guardar foto';
+		}
+	});
+
+	btnCerrar?.addEventListener('click', cerrarModal);
+	modal?.addEventListener('click', (e) => {
+		if (e.target === modal) cerrarModal();
+	});
+	document.addEventListener('keydown', (e) => {
+		if (e.key === 'Escape' && modal?.getAttribute('aria-hidden') === 'false') cerrarModal();
+	});
+
+	window.addEventListener('abrir-modal-avatar', abrirModal);
+</script>

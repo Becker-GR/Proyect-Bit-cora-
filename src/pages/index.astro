@@ -22,6 +22,7 @@ if (!sesion) {
 const { user, perfil } = sesion;
 const nombreUsuario = perfil.nombre;
 const puestoUsuario = perfil.puesto;
+const temaUsuario = perfil.tema || 'teal';
 const esAdmin = perfil.rol === 'admin';
 
 let pendientesCount = 0;
@@ -35,7 +36,7 @@ if (esAdmin) {
 ---
 
 <!doctype html>
-<html lang="es">
+<html lang="es" data-tema={temaUsuario !== 'teal' ? temaUsuario : undefined}>
 	<head>
 		<meta charset="utf-8" />
 		<meta name="viewport" content="width=device-width" />
@@ -43,13 +44,10 @@ if (esAdmin) {
 		<link rel="icon" href="/favicon.ico" />
 		<meta name="generator" content={Astro.generator} />
 		<title>{titulo}</title>
-		<script is:inline>
+		<script is:inline define:vars={{ temaUsuario }}>
 			(function () {
 				try {
-					var tema = localStorage.getItem('tema-bitacora');
-					if (tema === 'ambar' || tema === 'rosa' || tema === 'esmeralda') {
-						document.documentElement.dataset.tema = tema;
-					}
+					localStorage.setItem('tema-bitacora', temaUsuario);
 				} catch (e) {}
 			})();
 		</script>

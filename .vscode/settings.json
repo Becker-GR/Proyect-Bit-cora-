@@ -1,10 +1,27 @@
 {
-	"colorize.languages": [
-		"css",
-		"postcss",
-		"html",
-		"astro",
-		"javascript",
-		"typescript"
-	]
+  "colorize.languages": [
+    "css",
+    "postcss",
+    "tailwindcss",
+    "astro",
+    "typescript",
+    "typescriptreact",
+    "javascript",
+    "javascriptreact",
+    "html"
+  ],
+  "colorize.include": [
+    "**/*.css",
+    "**/*.scss",
+    "**/*.sass",
+    "**/*.less",
+    "**/*.styl",
+    "**/*.astro",
+    "**/*.ts",
+    "**/*.tsx",
+    "**/*.js",
+    "**/*.jsx",
+    "**/*.html"
+  ],
+  "colorize.hide_current_line_decorations": false
 }

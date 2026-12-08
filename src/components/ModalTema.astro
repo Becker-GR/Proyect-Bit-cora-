@@ -122,6 +122,11 @@ const temas = [
 		} catch {}
 		marcarTemaActivo(temaFinal);
 		window.dispatchEvent(new CustomEvent('cambio-tema', { detail: { tema: temaFinal } }));
+		fetch('/api/perfil/tema', {
+			method: 'PATCH',
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify({ tema: temaFinal }),
+		}).catch(() => {});
 	}
 
 	function abrirModal() {

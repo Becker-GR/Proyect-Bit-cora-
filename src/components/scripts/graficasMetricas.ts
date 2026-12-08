@@ -234,7 +234,7 @@ function actualizarMetricas() {
 		} else {
 			chartEstatus.data.labels = ['Concluidos', 'En proceso', 'Pendiente'];
 			chartEstatus.data.datasets[0].data = [concluidos, enProceso, pendientes];
-			chartEstatus.data.datasets[0].backgroundColor = ['#2dd4bf', '#22d3ee', '#f59e0b'];
+			chartEstatus.data.datasets[0].backgroundColor = ['#34d399', '#818cf8', '#f59e0b'];
 			if (chartEstatus.options.plugins?.tooltip) chartEstatus.options.plugins.tooltip.enabled = true;
 			if (chartEstatus.options.plugins?.glow) chartEstatus.options.plugins.glow.enabled = true;
 		}

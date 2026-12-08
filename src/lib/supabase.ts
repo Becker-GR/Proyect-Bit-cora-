@@ -47,6 +47,7 @@ export interface PerfilUsuario {
 	rol: 'admin' | 'tecnico';
 	estado: 'pendiente' | 'aprobado';
 	avatar_url?: string | null;
+	tema?: 'teal' | 'ambar' | 'rosa' | 'esmeralda';
 	created_at?: string;
 }
 
@@ -93,7 +94,7 @@ export const obtenerSesionConPerfil = async (cookies: AstroCookies) => {
 	const supabaseUsuario = createSupabaseUserClient(tokenActual);
 	const { data: perfil, error: perfilError } = await supabaseUsuario
 		.from('perfiles')
-		.select('id, nombre, email, puesto, rol, estado, avatar_url')
+		.select('id, nombre, email, puesto, rol, estado, avatar_url, tema')
 		.eq('id', user.id)
 		.maybeSingle();
 

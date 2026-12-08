@@ -328,16 +328,16 @@ btnConfirmar?.addEventListener('click', async () => {
 
 	const estilosEstatus: Record<string, { badge: string; dot: string }> = {
 		'concluido': {
-			badge: 'border-teal-400/40 bg-teal-400/10 text-teal-300',
-			dot: 'bg-teal-400'
+			badge: 'border-emerald-400/40 bg-emerald-400/10 text-emerald-300',
+			dot: 'bg-emerald-400'
 		},
 		'concluidos': {
-			badge: 'border-teal-400/40 bg-teal-400/10 text-teal-300',
-			dot: 'bg-teal-400'
+			badge: 'border-emerald-400/40 bg-emerald-400/10 text-emerald-300',
+			dot: 'bg-emerald-400'
 		},
 		'en proceso': {
-			badge: 'border-cyan-400/40 bg-cyan-400/10 text-cyan-300',
-			dot: 'bg-cyan-400'
+			badge: 'border-indigo-400/40 bg-indigo-400/10 text-indigo-300',
+			dot: 'bg-indigo-400'
 		},
 		'pendiente': {
 			badge: 'border-amber-400/40 bg-amber-400/10 text-amber-300',
@@ -364,8 +364,19 @@ btnConfirmar?.addEventListener('click', async () => {
 		setSlot('serie', registro.serie);
 		setSlot('tipoServicio', registro.tipoServicio);
 		setSlot('estatusTexto', registro.estatus);
-		if (perfilTecnico) setSlot('perfilTecnico', perfilTecnico);
-
+		if (perfilTecnico) {
+			setSlot('perfilTecnico', perfilTecnico);
+			if (!tarjetaEnEdicion) {
+				const avatarEl = objetivo.querySelector<HTMLImageElement>('[data-slot="avatarTecnico"]');
+				const sidebarAvatar = document.getElementById('perfil-avatar-img') as HTMLImageElement | null;
+				if (avatarEl && sidebarAvatar && !sidebarAvatar.classList.contains('hidden') && sidebarAvatar.src) {
+					avatarEl.src = sidebarAvatar.src;
+					avatarEl.alt = perfilTecnico;
+					avatarEl.classList.remove('hidden');
+				}
+			}
+		}
+			
 		const tipoLower = registro.tipoEquipo.toLowerCase().trim();
 		const claveEquipo = tipoLower.includes('laptop')
 			? 'laptop'
@@ -415,10 +426,6 @@ btnConfirmar?.addEventListener('click', async () => {
 	formData.append('serie', registro.serie);
 	formData.append('tipoServicio', registro.tipoServicio);
 	formData.append('estatus', registro.estatus);
-	if (!tarjetaEnEdicion) {
-		const tecnicoActual = document.getElementById('perfil-nombre-usuario')?.textContent?.trim() || 'Admin TI';
-		formData.append('perfilTecnico', tecnicoActual);
-	}
 
 	const archivoFoto = inputFoto?.files?.[0];
 	if (archivoFoto) {
