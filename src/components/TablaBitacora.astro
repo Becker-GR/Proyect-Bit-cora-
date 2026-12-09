@@ -2,7 +2,20 @@
 import { Icon } from "astro-icon/components";
 import FiltroBitacora from "./FiltroBitacora.astro";
 import BurbujaPerfil from "./BurbujaPerfil.astro";
-import { supabase } from "../lib/supabase";
+import ModalDescripcion from "./ModalDescripcion.astro";
+import { supabase, esDuenoRegistro, type PermisosBitacora } from "../lib/supabase";
+
+interface Props {
+	usuarioId?: string;
+	nombreUsuario?: string;
+	permisos?: PermisosBitacora;
+}
+
+const {
+	usuarioId = '',
+	nombreUsuario = '',
+	permisos = { esAdmin: false, puedeCrear: false, puedeEditar: false, puedeEliminar: false },
+} = Astro.props;
 
 const { data: registros, error } = await supabase
 	.from('bitacora')
@@ -86,14 +99,16 @@ const columnasOrdenables = [
 				<span id="badge-filtros-activos" class="hidden px-1.5 py-0.5 rounded-full bg-tema text-tema-fondo text-[10px] font-bold leading-none">0</span>
 			</button>
 
-			<button
-				type="button"
-				id="btn-nuevo"
-				class="flex-1 sm:flex-none font-bold flex items-center gap-2 px-3.5 py-1.5 2xl:px-4 2xl:py-2 justify-center rounded-2xl bg-tema text-tema-fondo cursor-pointer transition-transform duration-200 hover:scale-105 active:scale-95 shadow-lg shadow-tema/10 text-xs 2xl:text-sm"
-			>
-				<Icon name="lucide:plus" class="w-4 h-4 stroke-3" />
-				<span>Nuevo Registro</span>
-			</button>
+			{permisos.puedeCrear && (
+				<button
+					type="button"
+					id="btn-nuevo"
+					class="flex-1 sm:flex-none font-bold flex items-center gap-2 px-3.5 py-1.5 2xl:px-4 2xl:py-2 justify-center rounded-2xl bg-tema text-tema-fondo cursor-pointer transition-transform duration-200 hover:scale-105 active:scale-95 shadow-lg shadow-tema/10 text-xs 2xl:text-sm"
+				>
+					<Icon name="lucide:plus" class="w-4 h-4 stroke-3" />
+					<span>Nuevo Registro</span>
+				</button>
+			)}
 		</div>
 	</div>
 
@@ -103,7 +118,7 @@ const columnasOrdenables = [
 	<div class="w-full overflow-x-auto pb-2">
 		<div class="min-w-[960px] flex flex-col gap-2 2xl:gap-3">
 
-			<div class="grid grid-cols-[90px_1.2fr_1.5fr_1.2fr_125px_75px_75px] 2xl:grid-cols-[110px_1.2fr_1.6fr_1.3fr_140px_85px_85px] gap-4 px-5 py-2 2xl:px-6 2xl:py-3 text-tema text-[14px] 2xl:text-sm font-semibold select-none text-shadow-lg text-shadow-tema-600 border border-tema/50 rounded-2xl bg-tema-fondo/50">
+			<div class="grid grid-cols-[90px_1.2fr_1.5fr_1.2fr_115px_68px_102px] 2xl:grid-cols-[110px_1.2fr_1.6fr_1.3fr_130px_72px_112px] gap-4 px-5 py-2 2xl:px-6 2xl:py-3 text-tema text-[14px] 2xl:text-sm font-semibold select-none text-shadow-lg text-shadow-tema-600 border border-tema/50 rounded-2xl bg-tema-fondo/50">
 				{columnasOrdenables.map((col) => (
 					<button
 						type="button"
@@ -124,7 +139,7 @@ const columnasOrdenables = [
 	<div id="contenedor-registros" class="flex flex-col gap-2.5 2xl:gap-3">
 
 			<template id="template-registro">
-				<div class="tarjeta-registro grid grid-cols-[90px_1.2fr_1.5fr_1.2fr_125px_75px_75px] 2xl:grid-cols-[110px_1.2fr_1.6fr_1.3fr_140px_85px_85px] gap-4 items-center px-5 py-2 2xl:px-6 2xl:py-3 rounded-2xl border border-tema/40 bg-tema-fondo/50 hover:border-tema hover:bg-tema-fondo/80 transition-all duration-200">
+				<div class="tarjeta-registro grid grid-cols-[90px_1.2fr_1.5fr_1.2fr_115px_68px_102px] 2xl:grid-cols-[110px_1.2fr_1.6fr_1.3fr_130px_72px_112px] gap-4 items-center px-5 py-2 2xl:px-6 2xl:py-3 rounded-2xl border border-tema/40 bg-tema-fondo/50 hover:border-tema hover:bg-tema-fondo/80 transition-all duration-200">
 					<div>
 						<span data-slot="fecha" class="text-slate-200 font-medium text-sm 2xl:text-sm">07/11/2026</span>
 					</div>
@@ -208,18 +223,29 @@ const columnasOrdenables = [
 					<div class="flex items-center justify-center gap-1 2xl:gap-1.5">
 						<button
 							type="button"
-							class="btn-editar-tarjeta p-1.5 rounded-lg text-slate-300 hover:text-tema hover:bg-tema/10 transition-colors cursor-pointer"
-							title="Editar registro"
+							class="btn-ver-descripcion p-1.5 rounded-lg text-slate-400/45 hover:text-tema hover:bg-tema/10 transition-colors cursor-pointer"
+							title="Ver descripción"
 						>
-							<Icon name="lucide:pencil" is:inline class="w-4 h-4 2xl:w-18px 2xl:h-18px" />
+							<Icon name="lucide:file-text" is:inline class="w-4 h-4 2xl:w-18px 2xl:h-18px" />
 						</button>
-						<button
-							type="button"
-							class="btn-borrar-tarjeta p-1.5 rounded-lg text-slate-300 hover:text-rose-400 hover:bg-rose-400/10 transition-colors cursor-pointer"
-							title="Eliminar registro"
-						>
-							<Icon name="lucide:trash" is:inline class="w-4 h-4 2xl:w-18px 2xl:h-18px" />
-						</button>
+						{permisos.puedeEditar && (
+							<button
+								type="button"
+								class="btn-editar-tarjeta p-1.5 rounded-lg text-slate-300 hover:text-tema hover:bg-tema/10 transition-colors cursor-pointer"
+								title="Editar registro"
+							>
+								<Icon name="lucide:pencil" is:inline class="w-4 h-4 2xl:w-18px 2xl:h-18px" />
+							</button>
+						)}
+						{permisos.puedeEliminar && (
+							<button
+								type="button"
+								class="btn-borrar-tarjeta p-1.5 rounded-lg text-slate-300 hover:text-rose-400 hover:bg-rose-400/10 transition-colors cursor-pointer"
+								title="Eliminar registro"
+							>
+								<Icon name="lucide:trash" is:inline class="w-4 h-4 2xl:w-18px 2xl:h-18px" />
+							</button>
+						)}
 					</div>
 				</div>
 			</template>
@@ -233,10 +259,16 @@ const columnasOrdenables = [
 					? { badge: 'border-indigo-400/40 bg-indigo-400/10 text-indigo-300', dot: 'bg-indigo-400' }
 					: { badge: 'border-amber-400/40 bg-amber-400/10 text-amber-300', dot: 'bg-amber-400' };
 
+				const tieneDescripcion = Boolean(reg.descripcion && reg.descripcion.trim());
+				const esPropio = esDuenoRegistro(reg, usuarioId, nombreUsuario);
+				const puedeEditarFila = permisos.esAdmin || (permisos.puedeEditar && esPropio);
+				const puedeEliminarFila = permisos.esAdmin || (permisos.puedeEliminar && esPropio);
+
 				return (
 					<div 
-						class="tarjeta-registro grid grid-cols-[90px_1.2fr_1.5fr_1.2fr_125px_75px_75px] 2xl:grid-cols-[110px_1.2fr_1.6fr_1.3fr_140px_85px_85px] gap-4 items-center px-5 py-2 2xl:px-6 2xl:py-3 rounded-2xl border border-tema/40 bg-tema-fondo/50 hover:border-tema hover:bg-tema-fondo/80 transition-all duration-200"
+						class="tarjeta-registro grid grid-cols-[90px_1.2fr_1.5fr_1.2fr_115px_68px_102px] 2xl:grid-cols-[110px_1.2fr_1.6fr_1.3fr_130px_72px_112px] gap-4 items-center px-5 py-2 2xl:px-6 2xl:py-3 rounded-2xl border border-tema/40 bg-tema-fondo/50 hover:border-tema hover:bg-tema-fondo/80 transition-all duration-200"
 						data-id={reg.id}
+						data-descripcion={reg.descripcion || ''}
 					>
 						<div>
 							<span data-slot="fecha" class="text-slate-200 font-medium text-sm 2xl:text-sm">{reg.fecha}</span>
@@ -332,18 +364,29 @@ const columnasOrdenables = [
 						<div class="flex items-center justify-center gap-1 2xl:gap-1.5">
 							<button
 								type="button"
-								class="btn-editar-tarjeta p-1.5 rounded-lg text-slate-300 hover:text-tema hover:bg-tema/10 transition-colors cursor-pointer"
-								title="Editar registro"
+								class={`btn-ver-descripcion p-1.5 rounded-lg hover:text-tema hover:bg-tema/10 transition-colors cursor-pointer ${tieneDescripcion ? 'text-tema' : 'text-slate-400/45'}`}
+								title={tieneDescripcion ? 'Ver descripción' : 'Sin descripción'}
 							>
-								<Icon name="lucide:pencil" is:inline class="w-4 h-4 2xl:w-18px 2xl:h-18px" />
+								<Icon name="lucide:file-text" is:inline class="w-4 h-4 2xl:w-18px 2xl:h-18px" />
 							</button>
-							<button
-								type="button"
-								class="btn-borrar-tarjeta p-1.5 rounded-lg text-slate-300 hover:text-rose-400 hover:bg-rose-400/10 transition-colors cursor-pointer"
-								title="Eliminar registro"
-							>
-								<Icon name="lucide:trash" is:inline class="w-4 h-4 2xl:w-18px 2xl:h-18px" />
-							</button>
+							{puedeEditarFila && (
+								<button
+									type="button"
+									class="btn-editar-tarjeta p-1.5 rounded-lg text-slate-300 hover:text-tema hover:bg-tema/10 transition-colors cursor-pointer"
+									title="Editar registro"
+								>
+									<Icon name="lucide:pencil" is:inline class="w-4 h-4 2xl:w-18px 2xl:h-18px" />
+								</button>
+							)}
+							{puedeEliminarFila && (
+								<button
+									type="button"
+									class="btn-borrar-tarjeta p-1.5 rounded-lg text-slate-300 hover:text-rose-400 hover:bg-rose-400/10 transition-colors cursor-pointer"
+									title="Eliminar registro"
+								>
+									<Icon name="lucide:trash" is:inline class="w-4 h-4 2xl:w-18px 2xl:h-18px" />
+								</button>
+							)}
 						</div>
 					</div>
 				);
@@ -362,6 +405,8 @@ const columnasOrdenables = [
 	</div>
 
 	<BurbujaPerfil perfilesPublicos={perfilesPublicos} />
+
+	<ModalDescripcion />
 
 </div>
 

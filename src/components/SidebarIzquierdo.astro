@@ -33,14 +33,14 @@ const {
 <!-- Backdrop móvil para el sidebar -->
 <div
 	id="backdrop-sidebar-izq"
-	class="fixed inset-0 z-45 bg-black/60 backdrop-blur-xs opacity-0 pointer-events-none transition-opacity duration-300 md:hidden"
+	class="fixed inset-0 z-45 bg-black/60 backdrop-blur-xs opacity-0 pointer-events-none transition-opacity duration-300"
 	aria-hidden="true"
 ></div>
 
 <!-- Sidebar Desplegable -->
 <aside
 	id="sidebar-izq"
-	class="fixed left-0 top-0 bottom-0 w-64 rounded-r-2xl md:left-4 md:top-2 md:bottom-4 md:w-64 md:rounded-2xl bg-tema-fondo text-white p-4 shadow-2xl border border-tema bg-linear-to-br via-tema-via-oscuro/50 z-50 sidebar-oculto transition-transform duration-300 ease-in-out"
+	class="fixed left-0 top-0 bottom-0 w-64 rounded-r-2xl lg:left-4 lg:top-2 lg:bottom-4 lg:rounded-2xl bg-tema-fondo text-white p-4 shadow-2xl border border-tema bg-linear-to-br via-tema-via-oscuro/50 z-50 sidebar-oculto overflow-y-auto overflow-x-hidden transition-transform duration-300 ease-in-out"
 >
 	<h2 class="pb-3 font-bold text-xl mb-6 flex items-center justify-between border-b border-tema/50">
 		<span class="flex items-center gap-2">
@@ -193,11 +193,12 @@ const {
 	const profileMenu = document.getElementById('profile-dropdown');
 	const layoutWrapper = document.getElementById('layout-wrapper');
 	const btnAbrirAvatar = document.getElementById('btn-abrir-avatar');
+	const esModoOverlay = () => window.innerWidth < 1024 || window.innerHeight < 520;
 
 	btnAbrirAvatar?.addEventListener('click', (e) => {
 		e.stopPropagation();
 		profileMenu?.removeAttribute('open');
-		if (window.innerWidth < 768) {
+		if (esModoOverlay()) {
 			cerrarSidebar();
 		}
 		window.dispatchEvent(new CustomEvent('abrir-modal-avatar'));
@@ -241,7 +242,7 @@ const {
 
 	btnUsuarios?.addEventListener('click', (e) => {
 		e.stopPropagation();
-		if (window.innerWidth < 768) {
+		if (esModoOverlay()) {
 			cerrarSidebar();
 		}
 		window.dispatchEvent(new CustomEvent('abrir-modal-usuarios'));
@@ -258,7 +259,7 @@ const {
 	btnPersonalizacion?.addEventListener('click', (e) => {
 		e.stopPropagation();
 		profileMenu?.removeAttribute('open');
-		if (window.innerWidth < 768) {
+		if (esModoOverlay()) {
 			cerrarSidebar();
 		}
 		window.dispatchEvent(new CustomEvent('abrir-modal-tema'));

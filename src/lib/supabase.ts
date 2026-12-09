@@ -48,8 +48,41 @@ export interface PerfilUsuario {
 	estado: 'pendiente' | 'aprobado';
 	avatar_url?: string | null;
 	tema?: 'teal' | 'ambar' | 'rosa' | 'esmeralda';
+	puede_crear?: boolean;
+	puede_editar?: boolean;
+	puede_eliminar?: boolean;
 	created_at?: string;
 }
+
+export interface PermisosBitacora {
+	esAdmin: boolean;
+	puedeCrear: boolean;
+	puedeEditar: boolean;
+	puedeEliminar: boolean;
+}
+
+export const obtenerPermisos = (perfil?: Partial<PerfilUsuario> | null): PermisosBitacora => {
+	const esAdmin = perfil?.rol === 'admin';
+	return {
+		esAdmin,
+		puedeCrear: esAdmin || Boolean(perfil?.puede_crear),
+		puedeEditar: esAdmin || Boolean(perfil?.puede_editar),
+		puedeEliminar: esAdmin || Boolean(perfil?.puede_eliminar),
+	};
+};
+
+export const esDuenoRegistro = (
+	registro: { user_id?: string | null; perfil_tecnico?: string | null },
+	userId: string,
+	nombrePerfil?: string | null
+) => {
+	if (registro.user_id) {
+		return registro.user_id === userId;
+	}
+	const autorRegistro = (registro.perfil_tecnico || '').trim().toLowerCase();
+	const nombreActual = (nombrePerfil || '').trim().toLowerCase();
+	return Boolean(autorRegistro && nombreActual && autorRegistro === nombreActual);
+};
 
 export const obtenerSesionConPerfil = async (cookies: AstroCookies) => {
 	const accessToken = cookies.get('sb-access-token')?.value;
@@ -94,7 +127,7 @@ export const obtenerSesionConPerfil = async (cookies: AstroCookies) => {
 	const supabaseUsuario = createSupabaseUserClient(tokenActual);
 	const { data: perfil, error: perfilError } = await supabaseUsuario
 		.from('perfiles')
-		.select('id, nombre, email, puesto, rol, estado, avatar_url, tema')
+		.select('id, nombre, email, puesto, rol, estado, avatar_url, tema, puede_crear, puede_editar, puede_eliminar')
 		.eq('id', user.id)
 		.maybeSingle();
 

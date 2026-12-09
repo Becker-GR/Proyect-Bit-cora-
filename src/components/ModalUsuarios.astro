@@ -51,23 +51,32 @@ const { usuarioActualId } = Astro.props;
 		</div>
 
 		<!-- Pestañas -->
-		<div class="grid grid-cols-2 gap-2 p-1 rounded-xl bg-slate-950/50 border border-tema/25 mb-3 shrink-0">
+		<div class="grid grid-cols-3 gap-1.5 p-1 rounded-xl bg-slate-950/50 border border-tema/25 mb-3 shrink-0">
 			<button
 				type="button"
 				id="tab-pendientes"
-				class="flex items-center justify-center gap-2 py-2 px-3 rounded-lg text-xs font-semibold transition-all cursor-pointer bg-tema/15 text-tema border border-tema/40"
+				class="flex items-center justify-center gap-1.5 py-2 px-2 rounded-lg text-[11px] sm:text-xs font-semibold transition-all cursor-pointer bg-tema/15 text-tema border border-tema/40"
 			>
-				<span>Esperando validación</span>
-				<span id="count-pendientes" class="px-1.5 py-0.5 rounded-full bg-amber-400 text-slate-950 text-[10px] font-bold leading-none">0</span>
+				<span class="truncate">Validación</span>
+				<span id="count-pendientes" class="px-1.5 py-0.5 rounded-full bg-amber-400 text-slate-950 text-[10px] font-bold leading-none shrink-0">0</span>
 			</button>
 
 			<button
 				type="button"
 				id="tab-aprobados"
-				class="flex items-center justify-center gap-2 py-2 px-3 rounded-lg text-xs font-semibold transition-all cursor-pointer text-slate-300 hover:text-white border border-transparent"
+				class="flex items-center justify-center gap-1.5 py-2 px-2 rounded-lg text-[11px] sm:text-xs font-semibold transition-all cursor-pointer text-slate-300 hover:text-white border border-transparent"
 			>
-				<span>Perfiles registrados</span>
-				<span id="count-aprobados" class="px-1.5 py-0.5 rounded-full bg-slate-700 text-slate-200 text-[10px] font-bold leading-none">0</span>
+				<span class="truncate">Perfiles</span>
+				<span id="count-aprobados" class="px-1.5 py-0.5 rounded-full bg-slate-700 text-slate-200 text-[10px] font-bold leading-none shrink-0">0</span>
+			</button>
+
+			<button
+				type="button"
+				id="tab-permisos"
+				class="flex items-center justify-center gap-1.5 py-2 px-2 rounded-lg text-[11px] sm:text-xs font-semibold transition-all cursor-pointer text-slate-300 hover:text-white border border-transparent"
+			>
+				<Icon name="lucide:shield-check" is:inline class="w-3.5 h-3.5 shrink-0 hidden sm:inline" />
+				<span class="truncate">Permisos</span>
 			</button>
 		</div>
 
@@ -82,6 +91,7 @@ const { usuarioActualId } = Astro.props;
 
 			<div id="lista-pendientes" class="hidden flex-col gap-2.5"></div>
 			<div id="lista-aprobados" class="hidden flex-col gap-2.5"></div>
+			<div id="lista-permisos" class="hidden flex-col gap-2.5"></div>
 		</div>
 	</div>
 </div>
@@ -94,8 +104,14 @@ const { usuarioActualId } = Astro.props;
 		puesto: string;
 		rol: 'admin' | 'tecnico';
 		estado: 'pendiente' | 'aprobado';
+		puede_crear?: boolean;
+		puede_editar?: boolean;
+		puede_eliminar?: boolean;
 		created_at?: string;
 	}
+
+	type ClavePermiso = 'puede_crear' | 'puede_editar' | 'puede_eliminar';
+	type PestanaUsuarios = 'pendientes' | 'aprobados' | 'permisos';
 
 	const AREAS_DISPONIBLES = [
 		'Almacén',
@@ -118,14 +134,16 @@ const { usuarioActualId } = Astro.props;
 	const btnRefrescar = document.getElementById('btn-refrescar-usuarios');
 	const tabPendientes = document.getElementById('tab-pendientes');
 	const tabAprobados = document.getElementById('tab-aprobados');
+	const tabPermisos = document.getElementById('tab-permisos');
 	const countPendientes = document.getElementById('count-pendientes');
 	const countAprobados = document.getElementById('count-aprobados');
 	const feedback = document.getElementById('usuarios-feedback');
 	const cargando = document.getElementById('usuarios-cargando');
 	const listaPendientes = document.getElementById('lista-pendientes');
 	const listaAprobados = document.getElementById('lista-aprobados');
+	const listaPermisos = document.getElementById('lista-permisos');
 
-	let pestanaActual: 'pendientes' | 'aprobados' = 'pendientes';
+	let pestanaActual: PestanaUsuarios = 'pendientes';
 	let usuariosCache: PerfilItem[] = [];
 
 	const mostrarFeedback = (msg: string, tipo: 'ok' | 'error') => {
@@ -141,26 +159,25 @@ const { usuarioActualId } = Astro.props;
 		}, 3500);
 	};
 
-	const aplicarPestana = (pestana: 'pendientes' | 'aprobados') => {
+	const aplicarPestana = (pestana: PestanaUsuarios) => {
 		pestanaActual = pestana;
-		const esPend = pestana === 'pendientes';
+		const pestanas: Array<{ id: PestanaUsuarios; btn: HTMLElement | null; lista: HTMLElement | null }> = [
+			{ id: 'pendientes', btn: tabPendientes, lista: listaPendientes },
+			{ id: 'aprobados', btn: tabAprobados, lista: listaAprobados },
+			{ id: 'permisos', btn: tabPermisos, lista: listaPermisos },
+		];
 
-		tabPendientes?.classList.toggle('bg-tema/15', esPend);
-		tabPendientes?.classList.toggle('text-tema', esPend);
-		tabPendientes?.classList.toggle('border-tema/40', esPend);
-		tabPendientes?.classList.toggle('text-slate-300', !esPend);
-		tabPendientes?.classList.toggle('border-transparent', !esPend);
+		pestanas.forEach(({ id, btn, lista }) => {
+			const activa = id === pestana;
+			btn?.classList.toggle('bg-tema/15', activa);
+			btn?.classList.toggle('text-tema', activa);
+			btn?.classList.toggle('border-tema/40', activa);
+			btn?.classList.toggle('text-slate-300', !activa);
+			btn?.classList.toggle('border-transparent', !activa);
 
-		tabAprobados?.classList.toggle('bg-tema/15', !esPend);
-		tabAprobados?.classList.toggle('text-tema', !esPend);
-		tabAprobados?.classList.toggle('border-tema/40', !esPend);
-		tabAprobados?.classList.toggle('text-slate-300', esPend);
-		tabAprobados?.classList.toggle('border-transparent', esPend);
-
-		listaPendientes?.classList.toggle('hidden', !esPend);
-		listaPendientes?.classList.toggle('flex', esPend);
-		listaAprobados?.classList.toggle('hidden', esPend);
-		listaAprobados?.classList.toggle('flex', !esPend);
+			lista?.classList.toggle('hidden', !activa);
+			lista?.classList.toggle('flex', activa);
+		});
 	};
 
 	const crearMensajeVacio = (texto: string) => {
@@ -414,6 +431,145 @@ const { usuarioActualId } = Astro.props;
 		return card;
 	};
 
+	const crearSwitchPermiso = (
+		u: PerfilItem,
+		clave: ClavePermiso,
+		etiqueta: string,
+		bloqueado: boolean
+	) => {
+		let activo = bloqueado ? true : Boolean(u[clave]);
+
+		const wrapper = document.createElement('label');
+		wrapper.className = `flex items-center gap-2 px-2.5 py-1.5 rounded-xl border border-tema/20 bg-slate-950/40 select-none ${
+			bloqueado ? 'opacity-65 cursor-not-allowed' : 'cursor-pointer hover:border-tema/45'
+		}`;
+		if (bloqueado) {
+			wrapper.title = 'Los administradores tienen todos los permisos activos';
+		}
+
+		const texto = document.createElement('span');
+		texto.className = 'text-[11px] font-semibold text-slate-200';
+		texto.textContent = etiqueta;
+
+		const switchBtn = document.createElement('button');
+		switchBtn.type = 'button';
+		switchBtn.role = 'switch';
+		switchBtn.disabled = bloqueado;
+		switchBtn.className =
+			'relative inline-flex h-5 w-9 shrink-0 items-center rounded-full border transition-colors duration-200 cursor-pointer disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tema';
+
+		const thumb = document.createElement('span');
+		thumb.className =
+			'inline-block h-3.5 w-3.5 rounded-full bg-white shadow-sm transition-transform duration-200';
+		switchBtn.appendChild(thumb);
+
+		const pintarEstado = (estado: boolean) => {
+			switchBtn.setAttribute('aria-checked', String(estado));
+			switchBtn.classList.toggle('bg-tema', estado);
+			switchBtn.classList.toggle('border-tema', estado);
+			switchBtn.classList.toggle('bg-slate-700', !estado);
+			switchBtn.classList.toggle('border-slate-600', !estado);
+			thumb.classList.toggle('translate-x-4', estado);
+			thumb.classList.toggle('translate-x-0.5', !estado);
+		};
+
+		pintarEstado(activo);
+
+		if (!bloqueado) {
+			switchBtn.addEventListener('click', async () => {
+				const anterior = activo;
+				const siguiente = !activo;
+				activo = siguiente;
+				pintarEstado(siguiente);
+				switchBtn.disabled = true;
+
+				try {
+					const res = await fetch('/api/admin/usuarios', {
+						method: 'PATCH',
+						headers: { 'Content-Type': 'application/json' },
+						body: JSON.stringify({
+							id: u.id,
+							accion: 'permisos',
+							[clave]: siguiente,
+						}),
+					});
+					const data = await res.json().catch(() => ({}));
+					if (!res.ok) throw new Error(data.error || 'No se pudo actualizar el permiso');
+
+					u[clave] = siguiente;
+					const accionTexto = siguiente ? 'activado' : 'revocado';
+					mostrarFeedback(`Permiso "${etiqueta}" ${accionTexto} para ${u.nombre}.`, 'ok');
+				} catch (err) {
+					activo = anterior;
+					pintarEstado(anterior);
+					mostrarFeedback(
+						err instanceof Error ? err.message : 'No se pudo actualizar el permiso.',
+						'error'
+					);
+				} finally {
+					switchBtn.disabled = false;
+				}
+			});
+		}
+
+		wrapper.append(texto, switchBtn);
+		return wrapper;
+	};
+
+	const crearTarjetaPermisos = (u: PerfilItem) => {
+		const esActual = u.id === usuarioActualId;
+		const esAdminUsuario = u.rol === 'admin';
+
+		const card = document.createElement('div');
+		card.className =
+			'flex flex-col lg:flex-row lg:items-center justify-between gap-3 p-3.5 rounded-xl border border-tema/30 bg-slate-900/60';
+
+		const info = document.createElement('div');
+		info.className = 'min-w-0 flex flex-col gap-0.5';
+
+		const filaNombre = document.createElement('div');
+		filaNombre.className = 'flex flex-wrap items-center gap-2 min-w-0';
+
+		const nombre = document.createElement('p');
+		nombre.className = 'text-sm font-bold text-white truncate';
+		nombre.textContent = u.nombre;
+		filaNombre.appendChild(nombre);
+
+		const badgeRol = document.createElement('span');
+		badgeRol.className = esAdminUsuario
+			? 'px-1.5 py-0.5 rounded-md bg-tema/20 border border-tema/40 text-tema text-[10px] font-bold shrink-0'
+			: 'px-1.5 py-0.5 rounded-md bg-slate-800 border border-slate-600/60 text-slate-300 text-[10px] font-semibold shrink-0';
+		badgeRol.textContent = esAdminUsuario ? 'Admin' : 'Técnico';
+		filaNombre.appendChild(badgeRol);
+
+		if (esActual) {
+			const tagTu = document.createElement('span');
+			tagTu.className =
+				'px-1.5 py-0.5 rounded-md bg-emerald-500/15 border border-emerald-400/35 text-emerald-300 text-[10px] font-bold shrink-0';
+			tagTu.textContent = 'Tú';
+			filaNombre.appendChild(tagTu);
+		}
+
+		const meta = document.createElement('p');
+		meta.className = 'text-[11px] text-slate-400 truncate';
+		meta.textContent = esAdminUsuario
+			? `${u.puesto} • Acceso total`
+			: `${u.puesto} • Solo sus tarjetas`;
+
+		info.append(filaNombre, meta);
+
+		const switches = document.createElement('div');
+		switches.className = 'flex flex-wrap items-center gap-2 shrink-0';
+		switches.append(
+			crearSwitchPermiso(u, 'puede_crear', 'Crear', esAdminUsuario),
+			crearSwitchPermiso(u, 'puede_editar', 'Editar', esAdminUsuario),
+			crearSwitchPermiso(u, 'puede_eliminar', 'Eliminar', esAdminUsuario)
+		);
+
+		card.append(info, switches);
+		return card;
+	};
+
 	const renderizarListas = (autoElegirPestana: boolean) => {
 		const pendientes = usuariosCache.filter((u) => u.estado === 'pendiente');
 		const aprobados = usuariosCache.filter((u) => u.estado === 'aprobado');
@@ -443,6 +599,15 @@ const { usuarioActualId } = Astro.props;
 			}
 		}
 
+		if (listaPermisos) {
+			listaPermisos.innerHTML = '';
+			if (aprobados.length === 0) {
+				listaPermisos.appendChild(crearMensajeVacio('Aún no hay perfiles aprobados para configurar permisos.'));
+			} else {
+				aprobados.forEach((u) => listaPermisos.appendChild(crearTarjetaPermisos(u)));
+			}
+		}
+
 		if (autoElegirPestana) {
 			aplicarPestana(pendientes.length > 0 ? 'pendientes' : 'aprobados');
 		} else {
@@ -454,6 +619,7 @@ const { usuarioActualId } = Astro.props;
 		cargando?.classList.remove('hidden');
 		listaPendientes?.classList.add('hidden');
 		listaAprobados?.classList.add('hidden');
+		listaPermisos?.classList.add('hidden');
 
 		try {
 			const res = await fetch('/api/admin/usuarios');
@@ -490,6 +656,7 @@ const { usuarioActualId } = Astro.props;
 
 	tabPendientes?.addEventListener('click', () => aplicarPestana('pendientes'));
 	tabAprobados?.addEventListener('click', () => aplicarPestana('aprobados'));
+	tabPermisos?.addEventListener('click', () => aplicarPestana('permisos'));
 	btnRefrescar?.addEventListener('click', () => cargarUsuarios(false));
 	btnCerrar?.addEventListener('click', cerrarModal);
 

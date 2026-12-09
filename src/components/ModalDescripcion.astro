@@ -1,0 +1,127 @@
+---
+import { Icon } from "astro-icon/components";
+---
+
+<div
+    id="modal-descripcion"
+    class="fixed inset-0 z-120 flex items-center justify-center bg-black/75 backdrop-blur-md opacity-0 pointer-events-none transition-all duration-300 p-4"
+    role="dialog"
+    aria-modal="true"
+    aria-hidden="true"
+>
+    <div
+        id="modal-descripcion-contenido"
+        class="relative w-full max-w-lg bg-tema-fondo/95 border border-tema/60 rounded-2xl shadow-2xl shadow-black/80 p-5 text-white scale-95 transition-transform duration-300 flex flex-col gap-3.5"
+    >
+        <div class="flex items-start justify-between gap-3 border-b border-tema/30 pb-3">
+            <div class="flex items-center gap-2.5 min-w-0">
+                <div class="w-8 h-8 rounded-lg bg-tema/15 border border-tema/40 flex items-center justify-center shrink-0">
+                    <Icon name="lucide:file-text" is:inline class="w-4 h-4 text-tema" />
+                </div>
+
+                <div class="min-w-0">
+                    <h3 id="modal-descripcion-titulo" class="text-sm font-bold text-tema truncate">
+                        Descripción del Servicio
+                    </h3>
+                    <p id="modal-descripcion-subtitulo" class="text-[11px] text-slate-300 truncate"></p>
+                </div>
+            </div>
+
+            <button
+                type="button"
+                id="btn-cerrar-modal-descripcion"
+                class="p-1.5 rounded-lg text-slate-300 hover:text-rose-400 hover:bg-rose-400/10 transition-colors cursor-pointer shrink-0"
+                title="Cerrar descripción"
+            >
+                <Icon name="lucide:x" is:inline class="w-4 h-4" />
+            </button>
+        </div>
+
+        <div class="w-full rounded-xl bg-tema-950/60 border border-tema/25 p-4 max-h-[60vh] overflow-y-auto">
+            <p
+                id="modal-descripcion-texto"
+                class="text-sm text-slate-200 leading-relaxed whitespace-pre-wrap wrap-break-words"
+            ></p>
+
+            <p
+                id="modal-descripcion-vacio"
+                class="hidden text-xs text-slate-400 italic text-center py-4"
+            >
+                Este registro no cuenta con una descripción
+            </p>
+        </div>
+    </div>
+</div>
+
+<script>
+    const modal = document.getElementById('modal-descripcion');
+    const contenido = document.getElementById('modal-descripcion-contenido');
+    const tituloEl = document.getElementById('modal-descripcion-titulo');
+    const subtituloEl = document.getElementById('modal-descripcion-subtitulo');
+    const textoEl = document.getElementById('modal-descripcion-texto');
+    const vacioEl = document.getElementById('modal-descripcion-vacio');
+    const btnCerrar = document.getElementById('btn-cerrar-modal-descripcion');
+    const contenedorRegistros = document.getElementById('contenedor-registros');
+
+    const abrirModalDescripcion = (descripcion: string, titulo: string, subtitulo: string) => {
+        if (tituloEl) tituloEl.textContent = titulo;
+        if (subtituloEl) subtituloEl.textContent = subtitulo;
+
+        const textoLimpio = descripcion.trim();
+        if (textoEl && vacioEl) {
+            if (textoLimpio) {
+                textoEl.textContent = textoLimpio;
+                textoEl.classList.remove('hidden');
+                vacioEl.classList.add('hidden');
+            } else {
+                textoEl.textContent = '';
+                textoEl.classList.add('hidden');
+                vacioEl.classList.remove('hidden');
+            }
+        }
+
+        modal?.classList.remove('opacity-0', 'pointer-events-none');
+        modal?.classList.add('opacity-100');
+        modal?.setAttribute('aria-hidden', 'false');
+        contenido?.classList.remove('scale-95');
+        contenido?.classList.add('scale-100');
+    };
+
+    const cerrarModalDescripcion = () => {
+        modal?.classList.remove('opacity-100');
+        modal?.classList.add('opacity-0', 'pointer-events-none');
+        modal?.setAttribute('aria-hidden', 'true');
+        contenido?.classList.remove('scale-100');
+        contenido?.classList.add('scale-95');
+    };
+
+    contenedorRegistros?.addEventListener('click', (e) => {
+        const target = e.target as HTMLElement;
+        const btn = target.closest<HTMLElement>('.btn-ver-descripcion');
+        if (!btn) return;
+
+        const tarjeta = btn.closest<HTMLElement>('.tarjeta-registro');
+        if (!tarjeta) return;
+
+        const descripcion = tarjeta.dataset.descripcion || '';
+        const modelo = tarjeta.querySelector('[data-slot="marcaModelo"]')?.textContent?.trim() || 'Descripción del Servicio';
+        const servicio = tarjeta.querySelector('[data-slot="tipoServicio"]')?.textContent?.trim() || '';
+        const serie = tarjeta.querySelector('[data-slot="serie"]')?.textContent?.trim() || '';
+        const fecha = tarjeta.querySelector('[data-slot="fecha"]')?.textContent?.trim() || '';
+
+        const subtitulo = [servicio, serie ? `S/N ${serie}` : '', fecha].filter(Boolean).join(' • ');
+        abrirModalDescripcion(descripcion, modelo, subtitulo);
+    });
+
+    btnCerrar?.addEventListener('click', cerrarModalDescripcion);
+
+    modal?.addEventListener('click', (e) => {
+        if (e.target === modal) cerrarModalDescripcion();
+    });
+
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && modal?.classList.contains('opacity-100')) {
+            cerrarModalDescripcion();
+        }
+    });
+</script>

@@ -12,7 +12,7 @@ import ModalUsuarios from '../components/ModalUsuarios.astro';
 const titulo = "Bitácora | Soporte Técnico"
 const subtitulo = "Registro & Soporte de Mantenimientos de Stock."
 
-import { obtenerSesionConPerfil, supabase } from '../lib/supabase';
+import { obtenerSesionConPerfil, obtenerPermisos, supabase } from '../lib/supabase';
 
 const sesion = await obtenerSesionConPerfil (Astro.cookies);
 if (!sesion) {
@@ -23,7 +23,8 @@ const { user, perfil } = sesion;
 const nombreUsuario = perfil.nombre;
 const puestoUsuario = perfil.puesto;
 const temaUsuario = perfil.tema || 'teal';
-const esAdmin = perfil.rol === 'admin';
+const permisos = obtenerPermisos(perfil);
+const esAdmin = permisos.esAdmin;
 
 let pendientesCount = 0;
 if (esAdmin) {
@@ -73,7 +74,11 @@ if (esAdmin) {
 
 				<TarjetasMetricas />
 
-				<TablaBitacora />
+				<TablaBitacora
+					usuarioId={user.id}
+					nombreUsuario={nombreUsuario}
+					permisos={permisos}
+				/>
 			
 			</main>
 

@@ -22,7 +22,7 @@ export const GET: APIRoute = async ({ cookies }) => {
 
 	const { data, error: dbError } = await supabase
 		.from('perfiles')
-		.select('id, nombre, email, puesto, rol, estado, created_at')
+		.select('id, nombre, email, puesto, rol, estado, puede_crear, puede_editar, puede_eliminar, created_at')
 		.order('created_at', { ascending: false });
 
 	if (dbError) return json({ error: dbError.message }, 500);
@@ -34,23 +34,55 @@ export const PATCH: APIRoute = async ({ request, cookies }) => {
 	if (error || !sesion) return error!;
 
 	try {
-		const { id, accion, rol, puesto } = await request.json();
+		const { id, accion, rol, puesto, puede_crear, puede_editar, puede_eliminar } = await request.json();
 		if (!id) return json({ error: 'ID requerido' }, 400);
 
-		const cambios: Record<string, string> = {};
+		const cambios: Record<string, string | boolean> = {};
 
 		if (accion === 'aprobar') {
+			const esAdminNuevo = rol === 'admin';
 			cambios.estado = 'aprobado';
-			cambios.rol = rol === 'admin' ? 'admin' : 'tecnico';
+			cambios.rol = esAdminNuevo ? 'admin' : 'tecnico';
+			if (esAdminNuevo) {
+				cambios.puede_crear = true;
+				cambios.puede_editar = true;
+				cambios.puede_eliminar = true;
+			}
 		} else if (accion === 'actualizar') {
 			if (rol === 'admin' || rol === 'tecnico') {
 				if (id === sesion.user.id && rol !== 'admin') {
 					return json({ error: 'No puedes quitarte tu propio rol de administrador.' }, 400);
 				}
 				cambios.rol = rol;
+				if (rol === 'admin') {
+					cambios.puede_crear = true;
+					cambios.puede_editar = true;
+					cambios.puede_eliminar = true;
+				}
 			}
 			if (typeof puesto === 'string' && puesto.trim()) {
 				cambios.puesto = puesto.trim();
+			}
+		} else if (accion === 'permisos') {
+			const { data: objetivo } = await supabase
+				.from('perfiles')
+				.select('rol')
+				.eq('id', id)
+				.maybeSingle();
+
+			if (!objetivo) {
+				return json({ error: 'Usuario no encontrado.' }, 404);
+			}
+			if (objetivo.rol === 'admin') {
+				return json({ error: 'Los administradores tienen todos los permisos activos.' }, 400);
+			}
+
+			if (typeof puede_crear === 'boolean') cambios.puede_crear = puede_crear;
+			if (typeof puede_editar === 'boolean') cambios.puede_editar = puede_editar;
+			if (typeof puede_eliminar === 'boolean') cambios.puede_eliminar = puede_eliminar;
+
+			if (Object.keys(cambios).length === 0) {
+				return json({ error: 'No se especificaron permisos válidos.' }, 400);
 			}
 		} else {
 			return json({ error: 'Acción no válida' }, 400);
@@ -60,7 +92,7 @@ export const PATCH: APIRoute = async ({ request, cookies }) => {
 			.from('perfiles')
 			.update(cambios)
 			.eq('id', id)
-			.select('id, nombre, email, puesto, rol, estado, created_at')
+			.select('id, nombre, email, puesto, rol, estado, puede_crear, puede_editar, puede_eliminar, created_at')
 			.single();
 
 		if (updateError) return json({ error: updateError.message }, 500);

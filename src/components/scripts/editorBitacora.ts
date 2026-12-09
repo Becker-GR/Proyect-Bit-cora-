@@ -197,7 +197,7 @@ const resetEditor = () => {
 	tarjetaEnEdicion = null;
 	limpiarFoto();
 
-	formEditor?.querySelectorAll('input').forEach((input) => (input.value = ''));
+	formEditor?.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>('input, textarea').forEach((el) => (el.value = ''));
 
 	allDropdown.forEach((dd) => {
 		delete dd.dataset.value;
@@ -260,12 +260,14 @@ contenedor?.addEventListener('click', (e) => {
 			fechaInput.value = fechaTexto.split('/').reverse().join('-');
 		}
 
+		const inputDescripcion = document.getElementById('input-descripcion') as HTMLTextAreaElement | null;
 		const inputPersona = document.getElementById('input-persona') as HTMLInputElement | null;
 		const inputModelo = document.getElementById('input-modelo') as HTMLInputElement | null;
 		const inputSerie = document.getElementById('input-serie') as HTMLInputElement | null;
 
 		if (inputPersona) inputPersona.value = getSlot('persona');
 		if (inputModelo) inputModelo.value = getSlot('marcaModelo');
+		if (inputDescripcion) inputDescripcion.value = tarjeta.dataset.descripcion || '';
 		if (inputSerie) inputSerie.value = getSlot('serie');
 
 		setDropdownVal('sucursal', getSlot('sucursal'));
@@ -320,6 +322,8 @@ btnConfirmar?.addEventListener('click', async () => {
 		tipoServicio: getDropdownVal('tipoServicio'),
 		estatus: getDropdownVal('estatus'),
 	};
+
+	const descripcion = (document.getElementById('input-descripcion') as HTMLTextAreaElement | null)?.value.trim() || '';
 
 	if (Object.values(registro).some((valor) => !valor)) {
 		mostrarSnackbar('Por favor completa todos los campos antes de confirmar.', 'error');
@@ -413,6 +417,19 @@ btnConfirmar?.addEventListener('click', async () => {
 				evidenciaEl.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-tema/80"><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg>`;
 			}
 		}
+
+		const tarjetaEl = objetivo instanceof HTMLElement ? objetivo : objetivo.querySelector<HTMLElement>('.tarjeta-registro');
+		if (tarjetaEl) {
+			tarjetaEl.dataset.descripcion = descripcion;
+		}
+
+		const btnDesc = objetivo.querySelector<HTMLElement>('.btn-ver-descripcion');
+		if (btnDesc) {
+			const tieneDesc = Boolean(descripcion);
+			btnDesc.classList.toggle('text-tema', tieneDesc);
+			btnDesc.classList.toggle('text-slate-400/45', !tieneDesc);
+			btnDesc.title = tieneDesc ? 'Ver descripción' : 'Sin descripción';
+		}
 	};
 
 	// Preparar datos para enviar al servidor
@@ -421,6 +438,7 @@ btnConfirmar?.addEventListener('click', async () => {
 	formData.append('sucursal', registro.sucursal);
 	formData.append('area', registro.area);
 	formData.append('persona', registro.persona);
+	formData.append('descripcion', descripcion);
 	formData.append('tipoEquipo', registro.tipoEquipo);
 	formData.append('marcaModelo', registro.marcaModelo);
 	formData.append('serie', registro.serie);

@@ -1,5 +1,16 @@
 import type { APIRoute, AstroCookies } from 'astro';
-import { supabase, obtenerSesionConPerfil } from '../../lib/supabase';
+import {
+	supabase,
+	obtenerSesionConPerfil,
+	obtenerPermisos,
+	esDuenoRegistro,
+} from '../../lib/supabase';
+
+const respuestaJson = (body: object, status = 200) =>
+	new Response(JSON.stringify(body), {
+		status,
+		headers: { 'Content-Type': 'application/json' },
+	});
 
 const verificarAcceso = async (cookies: AstroCookies) => {
 	const sesion = await obtenerSesionConPerfil(cookies);
@@ -7,13 +18,46 @@ const verificarAcceso = async (cookies: AstroCookies) => {
 		return {
 			user: null,
 			perfil: null,
-			errorResponse: new Response(JSON.stringify({ error: 'No autorizado' }), {
-				status: 401,
-				headers: { 'Content-Type': 'application/json' },
-			}),
+			permisos: obtenerPermisos(null),
+			errorResponse: respuestaJson({ error: 'No autorizado' }, 401),
 		};
 	}
-	return { user: sesion.user, perfil: sesion.perfil, errorResponse: null };
+	return {
+		user: sesion.user,
+		perfil: sesion.perfil,
+		permisos: obtenerPermisos(sesion.perfil),
+		errorResponse: null,
+	};
+};
+
+const verificarPropiedadRegistro = async (
+	id: string | number,
+	userId: string,
+	nombrePerfil: string,
+	esAdmin: boolean,
+	accion: 'editar' | 'eliminar'
+) => {
+	if (esAdmin) return null;
+
+	const { data: registroActual, error } = await supabase
+		.from('bitacora')
+		.select('id, user_id, perfil_tecnico')
+		.eq('id', id)
+		.maybeSingle();
+
+	if (error) {
+		return respuestaJson({ error: error.message }, 500);
+	}
+	if (!registroActual) {
+		return respuestaJson({ error: 'Registro no encontrado' }, 404);
+	}
+	if (!esDuenoRegistro(registroActual, userId, nombrePerfil)) {
+		return respuestaJson(
+			{ error: `Solo puedes ${accion} registros creados por ti.` },
+			403
+		);
+	}
+	return null;
 };
 
 export const GET: APIRoute = async ({ cookies }) => {
@@ -40,8 +84,12 @@ export const GET: APIRoute = async ({ cookies }) => {
 
 export const POST: APIRoute = async ({ request, cookies }) => {
 	try {
-		const { user, perfil, errorResponse } = await verificarAcceso(cookies);
+		const { user, perfil, permisos, errorResponse } = await verificarAcceso(cookies);
 		if (errorResponse) return errorResponse;
+
+		if (!permisos.puedeCrear) {
+			return respuestaJson({ error: 'No tienes permiso para crear registros.' }, 403);
+		}
 
 		const formData = await request.formData();
 
@@ -53,6 +101,7 @@ export const POST: APIRoute = async ({ request, cookies }) => {
 		const marcaModelo = formData.get('marcaModelo')?.toString() || '';
 		const serie = formData.get('serie')?.toString() || '';
 		const tipoServicio = formData.get('tipoServicio')?.toString() || '';
+		const descripcion = formData.get('descripcion')?.toString().trim() || null;
 		const estatus = formData.get('estatus')?.toString() || 'Pendiente';
 		const perfilTecnico =
 			perfil?.nombre ||
@@ -96,7 +145,9 @@ export const POST: APIRoute = async ({ request, cookies }) => {
 					num_serie: serie,
 					tipo_servicio: tipoServicio,
 					estatus,
+					descripcion,
 					perfil_tecnico: perfilTecnico,
+					user_id: user?.id || null,
 					evidencia_url,
 				},
 			])
@@ -124,18 +175,28 @@ export const POST: APIRoute = async ({ request, cookies }) => {
 
 export const PUT: APIRoute = async ({ request, cookies }) => {
 	try {
-		const { errorResponse } = await verificarAcceso(cookies);
+		const { user, perfil, permisos, errorResponse } = await verificarAcceso(cookies);
 		if (errorResponse) return errorResponse;
+
+		if (!permisos.puedeEditar) {
+			return respuestaJson({ error: 'No tienes permiso para editar registros.' }, 403);
+		}
 
 		const formData = await request.formData();
 		const id = formData.get('id');
 
 		if (!id) {
-			return new Response(JSON.stringify({ error: 'ID es requerido para actualizar' }), {
-				status: 400,
-				headers: { 'Content-Type': 'application/json' },
-			});
+			return respuestaJson({ error: 'ID es requerido para actualizar' }, 400);
 		}
+
+		const errorPropiedad = await verificarPropiedadRegistro(
+			id.toString(),
+			user!.id,
+			perfil!.nombre,
+			permisos.esAdmin,
+			'editar'
+		);
+		if (errorPropiedad) return errorPropiedad;
 
 		const updates: Record<string, any> = {};
 		if (formData.has('fecha')) updates.fecha = formData.get('fecha')?.toString();
@@ -147,6 +208,9 @@ export const PUT: APIRoute = async ({ request, cookies }) => {
 		if (formData.has('serie')) updates.num_serie = formData.get('serie')?.toString();
 		if (formData.has('tipoServicio')) updates.tipo_servicio = formData.get('tipoServicio')?.toString();
 		if (formData.has('estatus')) updates.estatus = formData.get('estatus')?.toString();
+		if (formData.has('descripcion')) {
+			updates.descripcion = formData.get('descripcion')?.toString().trim() || null;
+		}
 		if (formData.has('perfilTecnico')) updates.perfil_tecnico = formData.get('perfilTecnico')?.toString();
 
 		const foto = formData.get('foto') as File | null;
@@ -199,17 +263,27 @@ export const PUT: APIRoute = async ({ request, cookies }) => {
 
 export const DELETE: APIRoute = async ({ request, cookies }) => {
 	try {
-		const { errorResponse } = await verificarAcceso(cookies);
+		const { user, perfil, permisos, errorResponse } = await verificarAcceso(cookies);
 		if (errorResponse) return errorResponse;
+
+		if (!permisos.puedeEliminar) {
+			return respuestaJson({ error: 'No tienes permiso para eliminar registros.' }, 403);
+		}
 
 		const { id } = await request.json();
 
 		if (!id) {
-			return new Response(JSON.stringify({ error: 'ID es requerido' }), {
-				status: 400,
-				headers: { 'Content-Type': 'application/json' },
-			});
+			return respuestaJson({ error: 'ID es requerido' }, 400);
 		}
+
+		const errorPropiedad = await verificarPropiedadRegistro(
+			id,
+			user!.id,
+			perfil!.nombre,
+			permisos.esAdmin,
+			'eliminar'
+		);
+		if (errorPropiedad) return errorPropiedad;
 
 		const { error } = await supabase
 			.from('bitacora')
