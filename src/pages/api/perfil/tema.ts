@@ -1,7 +1,7 @@
 import type { APIRoute } from "astro";
 import { supabase, obtenerSesionConPerfil } from "../../../lib/supabase";
 
-const TEMAS_VALIDOS = ['teal', 'ambar', 'rosa', 'esmeralda'];
+const TEMAS_VALIDOS = ['teal', 'ambar', 'rosa', 'esmeralda', 'violeta', 'rubi'];
 
 export const PATCH: APIRoute = async ({ request, cookies }) => {
     try {

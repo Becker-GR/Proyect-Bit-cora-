@@ -47,7 +47,7 @@ export interface PerfilUsuario {
 	rol: 'admin' | 'tecnico';
 	estado: 'pendiente' | 'aprobado';
 	avatar_url?: string | null;
-	tema?: 'teal' | 'ambar' | 'rosa' | 'esmeralda';
+	tema?: 'teal' | 'ambar' | 'rosa' | 'esmeralda' | 'violeta' | 'rubi';
 	puede_crear?: boolean;
 	puede_editar?: boolean;
 	puede_eliminar?: boolean;

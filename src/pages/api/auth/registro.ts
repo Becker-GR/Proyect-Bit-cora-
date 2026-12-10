@@ -1,18 +1,18 @@
 import type { APIRoute } from "astro";
+import { randomBytes } from "node:crypto";
 import { supabase, createSupabaseAuthClient } from "../../../lib/supabase";
 
 export const POST: APIRoute = async ({ request }) => {
     try {
-        const { nombre, email, puesto, password } = await request.json();
+        const { nombre, email, puesto } = await request.json();
 
         const nombreLimpio = (nombre || '').trim();
         const emailLimpio = (email || '').trim().toLowerCase();
         const puestoLimpio = (puesto || '').trim();
-        const passwordTexto = password || '';
 
-        if (!nombreLimpio || !emailLimpio || !puestoLimpio || passwordTexto.length < 6) {
+        if (!nombreLimpio || !emailLimpio || !puestoLimpio) {
             return new Response(
-                JSON.stringify({ error: 'Completa todos los campos (contraseña mínima de 6 caracteres).' }),
+                JSON.stringify({ error: 'Completa tu nombre, correo y área.' }),
                     { status: 400, headers: { 'Content-Type': 'application/json' } }
             );
         }
@@ -36,16 +36,18 @@ export const POST: APIRoute = async ({ request }) => {
 
         const supabaseAuth = createSupabaseAuthClient();
         const origin = new URL(request.url).origin;
+        // Contraseña temporal aleatoria; el usuario define la suya al abrir el enlace de verificación
+        const passwordTemporal = `${randomBytes(24).toString('base64url')}Aa1!`;
 
         const { data: authData, error: authError } = await supabaseAuth.auth.signUp({
             email: emailLimpio,
-            password: passwordTexto,
+            password: passwordTemporal,
             options: {
                 data: {
                     nombre: nombreLimpio,
                     puesto: puestoLimpio,
                 },
-                emailRedirectTo: `${origin}/login?confirmado=1`
+                emailRedirectTo: `${origin}/activar-cuenta`
             },
         });
 

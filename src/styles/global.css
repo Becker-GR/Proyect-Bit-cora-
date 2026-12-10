@@ -44,6 +44,28 @@ html[data-tema="esmeralda"] {
 	--color-tema-fondo: #0b1914;
 }
 
+html[data-tema="violeta"] {
+	--color-tema: #c4b5fd;
+	--color-tema-400: #a78bfa;
+	--color-tema-600: #7c3aed;
+	--color-tema-950: #2e1065;
+	--color-tema-via: #7c3aed;
+	--color-tema-via-oscuro: #4c1d95;
+	--color-tema-tarjeta: #2e1065;
+	--color-tema-fondo: #120e24;
+}
+
+html[data-tema="rubi"] {
+	--color-tema: #fca5a5;
+	--color-tema-400: #f87171;
+	--color-tema-600: #dc2626;
+	--color-tema-950: #450a0a;
+	--color-tema-via: #dc2626;
+	--color-tema-via-oscuro: #7f1d1d;
+	--color-tema-tarjeta: #450a0a;
+	--color-tema-fondo: #1a0c0e;
+}
+
 #layout-wrapper {
 	transition: padding-left 0.35s cubic-bezier(0.4, 0, 0.2, 1);
 }

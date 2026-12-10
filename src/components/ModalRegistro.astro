@@ -86,20 +86,6 @@ const areas = [
 					</select>
 				</div>
 
-				<!-- 4. Contraseña -->
-				<div class="flex flex-col gap-1">
-					<label for="reg-password" class="text-xs font-semibold text-slate-300">Contraseña</label>
-					<input
-						type="password"
-						id="reg-password"
-						required
-						minlength="6"
-						placeholder="Mínimo 6 caracteres"
-						autocomplete="new-password"
-						class="w-full px-3 py-2 text-[13px] rounded-xl bg-tema-fondo/60 text-white placeholder:text-slate-400 border border-tema/50 focus:border-tema focus:outline-none"
-					/>
-				</div>
-
 				<button
 					type="submit"
 					id="btn-crear-perfil"
@@ -117,11 +103,10 @@ const areas = [
 				<Icon name="lucide:clock-3" is:inline class="w-7 h-7" />
 			</div>
 
-			<div class="flex flex-cols gap-1.5">
+			<div class="flex flex-col gap-1.5">
 				<h2 class="text-lg font-bold text-slate-300 leading-relaxed">Confirma tu correo</h2>
 				<p class="text-xs text-slate-300 leading-relaxed">
-					Enviamos un enlace de verificación a tu correo (revisa también spam). Confírmalo primero y espera a que un administrador apruebe tu perfil para poder entrar.
-				</p>
+					Enviamos un enlace a tu correo (revisa también spam) para verificarlo y crear tu contraseña. Después espera a que un administrador apruebe tu perfil para poder entrar.				</p>
 			</div>
 
 			<button
@@ -145,8 +130,6 @@ const areas = [
 	const inputNombre = document.getElementById('reg-nombre') as HTMLInputElement | null;
 	const inputEmail = document.getElementById('reg-email') as HTMLInputElement | null;
 	const selectArea = document.getElementById('reg-area') as HTMLSelectElement | null;
-	const inputPassword = document.getElementById('reg-password') as HTMLInputElement | null;
-
 	const alertaRegError = document.getElementById('registro-error');
 	const textoRegError = document.getElementById('registro-error-texto');
 	const btnCrear = document.getElementById('btn-crear-perfil') as HTMLButtonElement | null;
@@ -228,7 +211,6 @@ const areas = [
 					nombre: inputNombre?.value.trim() || '',
 					email: inputEmail?.value.trim() || '',
 					puesto: selectArea?.value || '',
-					password: inputPassword?.value || '',
 				}),
 			});
 
