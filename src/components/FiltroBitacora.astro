@@ -1,5 +1,11 @@
 ---
 import { Icon } from "astro-icon/components";
+
+interface Props {
+	tiposServicio?: string[];
+}
+
+const { tiposServicio = ['Mantenimiento Preventivo'] } = Astro.props;
 ---
 
 <!-- Contenedor animado (Acordeón) -->
@@ -78,7 +84,9 @@ import { Icon } from "astro-icon/components";
 			<label for="filtro-servicio" class="text-[11px] font-semibold text-tema/80">Tipo de Servicio</label>
 			<select id="filtro-servicio" class="w-full px-3 py-1.5 text-xs rounded-xl bg-tema-fondo text-white border border-tema/50 focus:outline-none focus:border-tema cursor-pointer scheme-dark">
 				<option value="">Todos</option>
-				<option value="mantenimiento preventivo">Mantenimiento Preventivo</option>
+				{tiposServicio.map((tipo) => (
+					<option value={tipo.toLowerCase().trim()}>{tipo}</option>
+				))}
 			</select>
 		</div>
 	</div>
@@ -211,6 +219,20 @@ import { Icon } from "astro-icon/components";
 		}
 
 		aplicarFiltros();
+	});
+
+	window.addEventListener('nuevo-tipo-servicio', (e: Event) => {
+		const nombre = (e as CustomEvent<{ nombre?: string }>).detail?.nombre?.trim();
+		if (!nombre || !selectServicio) return;
+
+		const valor = nombre.toLowerCase();
+		const yaExiste = Array.from(selectServicio.options).some((opt) => opt.value === valor);
+		if (!yaExiste) {
+			const opt = document.createElement('option');
+			opt.value = valor;
+			opt.textContent = nombre;
+			selectServicio.appendChild(opt);
+		}
 	});
 </script>
 

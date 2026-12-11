@@ -34,6 +34,16 @@ if (esAdmin) {
 		.eq('estado', 'pendiente');
 	pendientesCount = count || 0;
 }
+
+const { data: tiposData } = await supabase
+	.from('tipos_servicio')
+	.select('nombre')
+	.order('nombre', { ascending: true });
+
+const tiposServicio =
+	tiposData && tiposData.length > 0
+		? tiposData.map((t) => t.nombre)
+		: ['Mantenimiento Preventivo'];
 ---
 
 <!doctype html>
@@ -64,7 +74,10 @@ if (esAdmin) {
 				pendientesCount={pendientesCount}
 			/>
 
-			<SidebarDerecho />
+			<SidebarDerecho
+				tiposServicio={tiposServicio}
+				puedeAgregarTipo={permisos.puedeCrear}
+			/>
 			
 			<main id="main-content" class="mx-auto w-full max-w-5xl xl:max-w-7xl 2xl:max-w-1520px px-1 sm:px-4">
 				<header class="border-b border-tema/50 pt-11 md:pt-0 pb-1 2xl:pb-2">
@@ -78,6 +91,7 @@ if (esAdmin) {
 					usuarioId={user.id}
 					nombreUsuario={nombreUsuario}
 					permisos={permisos}
+					tiposServicio={tiposServicio}
 				/>
 			
 			</main>

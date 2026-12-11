@@ -9,12 +9,14 @@ interface Props {
 	usuarioId?: string;
 	nombreUsuario?: string;
 	permisos?: PermisosBitacora;
+	tiposServicio?: string[];
 }
 
 const {
 	usuarioId = '',
 	nombreUsuario = '',
 	permisos = { esAdmin: false, puedeCrear: false, puedeEditar: false, puedeEliminar: false },
+	tiposServicio = ['Mantenimiento Preventivo'],
 } = Astro.props;
 
 const { data: registros, error } = await supabase
@@ -112,7 +114,7 @@ const columnasOrdenables = [
 		</div>
 	</div>
 
-	<FiltroBitacora />
+	<FiltroBitacora tiposServicio={tiposServicio} />
 
 	<!-- Contenedor deslizable sincronizado para encabezados y filas -->
 	<div class="w-full overflow-x-auto pb-2">
