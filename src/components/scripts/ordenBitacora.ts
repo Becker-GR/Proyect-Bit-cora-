@@ -47,6 +47,7 @@ botonesOrden.forEach((btn) => {
 		});
 
 		tarjetas.forEach((tarjeta) => contenedor.appendChild(tarjeta));
+		window.dispatchEvent(new CustomEvent('paginar-bitacora', { detail: { reiniciarPagina: true } }));
 	});
 });
 

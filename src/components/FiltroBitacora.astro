@@ -130,7 +130,7 @@ const { tiposServicio = ['Mantenimiento Preventivo'] } = Astro.props;
 		panelWrapper?.classList.toggle('2xl:-mt-3', !filtrosAbiertos);
 	});
 
-	const aplicarFiltros = () => {
+	const aplicarFiltros = (reiniciarPagina = true) => {
 		const fEquipo = selectEquipo?.value.toLowerCase().trim() || '';
 		const fArea = selectArea?.value.toLowerCase().trim() || '';
 		const fSucursal = selectSucursal?.value.toLowerCase().trim() || '';
@@ -179,16 +179,21 @@ const { tiposServicio = ['Mantenimiento Preventivo'] } = Astro.props;
 				coincideServicio &&
 				coincideBusqueda;
 
-			tarjeta.classList.toggle('hidden', !mostrar);
-			if (mostrar) visibles++;
+			if (mostrar) {
+				delete tarjeta.dataset.ocultaFiltro;
+				visibles++;
+			} else {
+				tarjeta.dataset.ocultaFiltro = 'true';
+			}
 		});
 
 		const totalTarjetas = tarjetas?.length || 0;
 		avisoSinResultados?.classList.toggle('hidden', totalTarjetas === 0 || visibles > 0);
+		window.dispatchEvent(new CustomEvent('paginar-bitacora', { detail: { reiniciarPagina } }));
 	};
 
-	selectores.forEach((sel) => sel?.addEventListener('change', aplicarFiltros));
-	inputBuscar?.addEventListener('input', aplicarFiltros);
+	selectores.forEach((sel) => sel?.addEventListener('change', () => aplicarFiltros(true)));
+	inputBuscar?.addEventListener('input', () => aplicarFiltros(true));
 
 	btnLimpiarFiltros?.addEventListener('click', () => {
 		selectores.forEach((sel) => {
@@ -197,11 +202,11 @@ const { tiposServicio = ['Mantenimiento Preventivo'] } = Astro.props;
 		if (inputBuscar) inputBuscar.value = '';
 		vistaEstatusActiva = '';
 		window.dispatchEvent(new CustomEvent('reset-vista-rapida'));
-		aplicarFiltros();
+		aplicarFiltros(true);
 	});
 
-	// Re-aplicar filtro si se agrega o edita una tarjeta nueva
-	window.addEventListener('actualizar-metricas', aplicarFiltros);
+	// Re-aplicar filtro si se agrega, edita o elimina una tarjeta
+	window.addEventListener('actualizar-metricas', () => aplicarFiltros(false));
 
 	window.addEventListener('aplicar-vista-rapida', (e: Event) => {
 		const { vista, tecnico } = (e as CustomEvent<{ vista: string; tecnico: string }>).detail;
@@ -218,7 +223,7 @@ const { tiposServicio = ['Mantenimiento Preventivo'] } = Astro.props;
 			vistaEstatusActiva = vista;
 		}
 
-		aplicarFiltros();
+		aplicarFiltros(true);
 	});
 
 	window.addEventListener('nuevo-tipo-servicio', (e: Event) => {

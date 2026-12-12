@@ -336,6 +336,9 @@ btnConfirmar?.addEventListener('click', async () => {
 		}
 
 		window.dispatchEvent(new CustomEvent('actualizar-metricas'));
+		if (!formData.has('id')) {
+			window.dispatchEvent(new CustomEvent('paginar-bitacora', { detail: { reiniciarPagina: true } }));
+		}
 		cerrarModal();
 	} catch (err: any) {
 		mostrarSnackbar(`Error: ${err.message}`, 'error');

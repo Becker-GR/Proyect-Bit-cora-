@@ -66,12 +66,15 @@ const columnasOrdenables = [
 ];
 ---
 
-<div class="mt-6 2xl:mt-8 flex flex-col gap-2 2xl:gap-3">
+<div class="mt-3 2xl:mt-4 flex flex-col gap-2 2xl:gap-3">
 
-	<div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3 mb-1 px-1">
-		<div class="w-full lg:w-auto backdrop-blur-sm border border-tema/50 rounded-xl px-3 py-1 2xl:px-3.5 2xl:py-1.5 bg-tema-fondo/30">
-			<h2 class="text-sm 2xl:text-base font-bold text-tema">Historial de Mantenimientos</h2>
-			<p class="text-xs 2xl:text-sm text-white">Equipos registrados en bitácora</p>
+	<div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+		<div class="w-full lg:w-auto backdrop-blur-sm border border-tema/50 rounded-xl px-3.5 py-1.5">
+			<h2 class="text-sm 2xl:text-base font-bold text-tema flex flex-wrap items-baseline gap-x-2">
+				<span>Historial de Mantenimientos</span>
+				<span aria-hidden="true" class="text-tema/50 font-normal">|</span>
+				<span class="text-xs 2xl:text-sm font-medium text-white/85">Equipos registrados en bitácora</span>
+			</h2>
 		</div>
 
 		<div class="flex flex-wrap items-center gap-2.5 w-full lg:w-auto">
@@ -252,7 +255,7 @@ const columnasOrdenables = [
 				</div>
 			</template>
 
-			{registros && registros.map((reg: any) => {
+			{registros && registros.map((reg: any, index: number) => {
 				const estatusLower = (reg.estatus || '').toLowerCase().trim();
 				const claveEquipo = obtenerClaveEquipo(reg.tipo_equipo);
 				const estiloBadge = estatusLower === 'concluido' || estatusLower === 'concluidos'
@@ -268,7 +271,7 @@ const columnasOrdenables = [
 
 				return (
 					<div 
-						class="tarjeta-registro grid grid-cols-[90px_1.2fr_1.5fr_1.2fr_115px_68px_102px] 2xl:grid-cols-[110px_1.2fr_1.6fr_1.3fr_130px_72px_112px] gap-4 items-center px-5 py-2 2xl:px-6 2xl:py-3 rounded-2xl border border-tema/40 bg-tema-fondo/50 hover:border-tema hover:bg-tema-fondo/80 transition-all duration-200"
+						class={`tarjeta-registro grid grid-cols-[90px_1.2fr_1.5fr_1.2fr_115px_68px_102px] 2xl:grid-cols-[110px_1.2fr_1.6fr_1.3fr_130px_72px_112px] gap-4 items-center px-5 py-2 2xl:px-6 2xl:py-3 rounded-2xl border border-tema/40 bg-tema-fondo/50 hover:border-tema hover:bg-tema-fondo/80 transition-all duration-200${index >= 5 ? ' hidden' : ''}`}
 						data-id={reg.id}
 						data-descripcion={reg.descripcion || ''}
 					>
@@ -335,6 +338,7 @@ const columnasOrdenables = [
 													data-slot="avatarTecnico"
 													src={avatarTec}
 													alt={nombreTec}
+													loading="lazy"
 													class="w-6 h-6 rounded-full object-cover border border-tema/50 shrink-0"
 												/>
 											)}
@@ -355,7 +359,7 @@ const columnasOrdenables = [
 						<div class="flex justify-center">
 							<div data-slot="evidencia" class="w-9 h-9 2xl:w-10 2xl:h-10 rounded-lg border border-tema/40 bg-tema-950/60 flex items-center justify-center overflow-hidden cursor-pointer hover:border-tema transition-colors shadow-sm">
 								{reg.evidencia_url ? (
-									<img src={reg.evidencia_url} alt="Evidencia" class="w-full h-full object-cover" />
+									<img src={reg.evidencia_url} alt="Evidencia" loading="lazy" class="w-full h-full object-cover" />
 								) : (
 									<Icon name="lucide:image" is:inline class="w-4 h-4 2xl:w-5 2xl:h-5 text-tema/80" />
 								)}
@@ -406,6 +410,37 @@ const columnasOrdenables = [
 		No se encontraron registros que coincidan con tu búsqueda o filtros.
 	</div>
 
+	<!-- Paginación de la tabla (5 por página) -->
+	<div
+		id="paginacion-bitacora"
+		class="hidden flex-col sm:flex-row items-center justify-between gap-3 px-4 py-2.5 rounded-2xl border border-tema/35 bg-tema-fondo/45 text-xs select-none"
+	>
+		<span id="paginacion-info" class="text-slate-300 font-medium"></span>
+		<div class="flex items-center gap-1.5">
+			<button
+				type="button"
+				id="btn-pag-anterior"
+				class="p-1.5 rounded-lg border border-tema/35 bg-tema-fondo/60 text-slate-300 hover:border-tema hover:text-tema transition-colors cursor-pointer disabled:opacity-35 disabled:pointer-events-none"
+				title="Página anterior"
+				aria-label="Página anterior"
+			>
+				<Icon name="lucide:chevron-left" is:inline class="w-4 h-4" />
+			</button>
+
+			<div id="paginacion-numeros" class="flex items-center gap-1"></div>
+
+			<button
+				type="button"
+				id="btn-pag-siguiente"
+				class="p-1.5 rounded-lg border border-tema/35 bg-tema-fondo/60 text-slate-300 hover:border-tema hover:text-tema transition-colors cursor-pointer disabled:opacity-35 disabled:pointer-events-none"
+				title="Página siguiente"
+				aria-label="Página siguiente"
+			>
+				<Icon name="lucide:chevron-right" is:inline class="w-4 h-4" />
+			</button>
+		</div>
+	</div>
+
 	<BurbujaPerfil perfilesPublicos={perfilesPublicos} />
 
 	<ModalDescripcion />
@@ -414,4 +449,5 @@ const columnasOrdenables = [
 
 <script>
 	import './scripts/ordenBitacora';
+	import './scripts/paginacionBitacora';
 </script>
