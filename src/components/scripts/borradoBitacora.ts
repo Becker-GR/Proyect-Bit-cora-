@@ -1,3 +1,5 @@
+import { eliminarRegistroDemo } from './demoStorage';
+
 export type MostrarSnackbarFn = (mensaje: string, tipo?: 'exito' | 'editado' | 'error') => void;
 
 interface ConfigBorrado {
@@ -42,28 +44,12 @@ export const inicializarConfirmacionBorrado = ({ mostrarSnackbar, alEliminar }: 
 
 	btnCancelarBorrado?.addEventListener('click', cerrarConfirmacionBorrado);
 
-	btnConfirmarBorrado?.addEventListener('click', async () => {
+	btnConfirmarBorrado?.addEventListener('click', () => {
 		if (!tarjetaAEliminar) return;
 
 		const id = tarjetaAEliminar.dataset.id;
 		if (id) {
-			try {
-				btnConfirmarBorrado.textContent = 'Eliminando...';
-				const res = await fetch('/api/bitacora', {
-					method: 'DELETE',
-					headers: { 'Content-Type': 'application/json' },
-					body: JSON.stringify({ id }),
-				});
-				if (!res.ok) {
-					const err = await res.json();
-					throw new Error(err.error || 'Error al eliminar');
-				}
-			} catch (err: any) {
-				mostrarSnackbar(`Error: ${err.message}`, 'error');
-				return;
-			} finally {
-				btnConfirmarBorrado.textContent = 'Eliminar';
-			}
+			eliminarRegistroDemo(id);
 		}
 
 		const tarjetaEliminada = tarjetaAEliminar;

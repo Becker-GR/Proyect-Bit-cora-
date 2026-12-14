@@ -1,0 +1,240 @@
+---
+import { Icon } from 'astro-icon/components';
+
+const imagenesDemo = [
+	{
+		src: '/demo/ImpresoraGemini.jpeg',
+		nombre: 'Gemini Printer Pro',
+	},
+	{
+		src: '/demo/LaptopChromeOs.jpeg',
+		nombre: 'Gemini Notebook Pro',
+	},
+	{
+		src: '/demo/Motorola6Plus.jpeg',
+		nombre: 'Gemini Mobile G6',
+	},
+	{
+		src: '/demo/PCdeGemini.jpeg',
+		nombre: 'Gemini PC Ultra',
+	},
+	{
+		src: '/demo/ServidorGemini.jpeg',
+		nombre: 'Gemini Enterprise X1',
+	},
+	{
+		src: '/demo/RouterGemini.jpeg',
+		nombre: 'Router InterGemini',
+	},
+    {
+		src: '/demo/ImpresoraGemini2.jpeg',
+		nombre: 'Gemini LaserJet Pro',
+	},
+    {
+		src: '/demo/ImpresoraGemini3.jpeg',
+		nombre: 'Gemini Laser 108z',
+	},
+    {
+		src: '/demo/MonitorGemini1.jpeg',
+		nombre: 'Monitor Gemini HDR',
+	},
+    {
+		src: '/demo/PCMonitorGemini.jpeg',
+		nombre: 'Antigravity Harman',
+	},
+];
+---
+
+<div
+	id="modal-galeria-demo"
+	class="fixed inset-0 z-120 flex items-center justify-center bg-black/75 backdrop-blur-md opacity-0 pointer-events-none transition-all duration-250 p-4"
+	role="dialog"
+	aria-modal="true"
+	aria-hidden="true"
+>
+	<div
+		id="modal-galeria-contenido"
+		class="w-full max-w-xl max-h-[85vh] flex flex-col rounded-2xl border border-tema/60 bg-tema-fondo/95 shadow-2xl shadow-black/85 p-5 text-white scale-95 transition-transform duration-250"
+	>
+		<!-- Cabecera -->
+		<div class="flex items-center justify-between gap-3 border-b border-tema/30 pb-3 mb-4 shrink-0">
+			<div class="flex items-center gap-2.5">
+				<div class="p-2 rounded-xl bg-tema/15 border border-tema/40 text-tema">
+					<Icon name="lucide:images" is:inline class="w-5 h-5" />
+				</div>
+				<div>
+					<h3 class="text-sm font-bold text-tema">Galería de Evidencias (Demo)</h3>
+					<p class="text-[11px] text-slate-300">Selecciona una imagen de muestra para el registro</p>
+				</div>
+			</div>
+
+			<button
+				type="button"
+				id="btn-cerrar-galeria-demo"
+				class="p-1.5 rounded-xl text-slate-300 hover:text-rose-400 hover:bg-rose-400/10 transition-colors cursor-pointer"
+				title="Cerrar galería"
+			>
+				<Icon name="lucide:x" is:inline class="w-4 h-4" />
+			</button>
+		</div>
+
+		<!-- Cuadrícula de imágenes -->
+		<div class="grid grid-cols-2 sm:grid-cols-3 gap-3 overflow-y-auto pr-1">
+			{imagenesDemo.map((img) => (
+				<button
+					type="button"
+					data-galeria-src={img.src}
+					data-galeria-nombre={img.nombre}
+					class="opcion-galeria-demo group relative flex flex-col rounded-xl border border-tema/30 bg-slate-950/50 hover:border-tema hover:bg-tema/10 overflow-hidden transition-all duration-200 cursor-pointer text-left active:scale-95"
+				>
+					<div class="relative w-full aspect-video bg-slate-900 overflow-hidden">
+						<img
+							src={img.src}
+							alt={img.nombre}
+							loading="lazy"
+							class="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+						/>
+						<span
+							data-galeria-check
+							class="hidden absolute top-1.5 right-1.5 w-5 h-5 rounded-full bg-tema text-tema-fondo items-center justify-center shadow-md"
+						>
+							<Icon name="lucide:check" is:inline class="w-3.5 h-3.5 stroke-[3]" />
+						</span>
+					</div>
+					<span class="px-2.5 py-2 text-[11px] font-semibold text-slate-200 group-hover:text-tema truncate">
+						{img.nombre}
+					</span>
+				</button>
+			))}
+		</div>
+	</div>
+</div>
+
+<script>
+	const modalGaleria = document.getElementById('modal-galeria-demo');
+	const contenidoGaleria = document.getElementById('modal-galeria-contenido');
+	const btnCerrarGaleria = document.getElementById('btn-cerrar-galeria-demo');
+	const opcionesGaleria = document.querySelectorAll<HTMLButtonElement>('.opcion-galeria-demo');
+
+	const marcarSeleccionActual = (srcActual: string) => {
+		opcionesGaleria.forEach((btn) => {
+			const esActual = Boolean(srcActual && btn.dataset.galeriaSrc === srcActual);
+			const check = btn.querySelector('[data-galeria-check]');
+			btn.classList.toggle('border-tema', esActual);
+			btn.classList.toggle('ring-2', esActual);
+			btn.classList.toggle('ring-tema/50', esActual);
+			check?.classList.toggle('hidden', !esActual);
+			check?.classList.toggle('flex', esActual);
+		});
+	};
+
+	const abrirGaleria = (srcActual = '') => {
+		marcarSeleccionActual(srcActual);
+		modalGaleria?.classList.remove('opacity-0', 'pointer-events-none');
+		modalGaleria?.classList.add('opacity-100');
+		modalGaleria?.setAttribute('aria-hidden', 'false');
+		contenidoGaleria?.classList.remove('scale-95');
+		contenidoGaleria?.classList.add('scale-100');
+	};
+
+	const cerrarGaleria = () => {
+		modalGaleria?.classList.remove('opacity-100');
+		modalGaleria?.classList.add('opacity-0', 'pointer-events-none');
+		modalGaleria?.setAttribute('aria-hidden', 'true');
+		contenidoGaleria?.classList.remove('scale-100');
+		contenidoGaleria?.classList.add('scale-95');
+	};
+
+	opcionesGaleria.forEach((btn) => {
+		btn.addEventListener('click', () => {
+			const src = btn.dataset.galeriaSrc || '';
+			const nombre = btn.dataset.galeriaNombre || 'Imagen demo';
+			window.dispatchEvent(
+				new CustomEvent('seleccionar-imagen-demo', { detail: { src, nombre } })
+			);
+			cerrarGaleria();
+		});
+	});
+
+	btnCerrarGaleria?.addEventListener('click', cerrarGaleria);
+
+	modalGaleria?.addEventListener('click', (e) => {
+		if (e.target === modalGaleria) cerrarGaleria();
+	});
+
+	document.addEventListener('keydown', (e) => {
+		if (e.key === 'Escape' && modalGaleria?.getAttribute('aria-hidden') === 'false') {
+			cerrarGaleria();
+		}
+	});
+
+	window.addEventListener('abrir-galeria-demo', (e: Event) => {
+		const actual = (e as CustomEvent<{ actual?: string }>).detail?.actual || '';
+		abrirGaleria(actual);
+	});
+</script>
+
+
+<script>
+	const modalGaleria = document.getElementById('modal-galeria-demo');
+	const contenidoGaleria = document.getElementById('modal-galeria-contenido');
+	const btnCerrarGaleria = document.getElementById('btn-cerrar-galeria-demo');
+	const opcionesGaleria = document.querySelectorAll<HTMLButtonElement>('.opcion-galeria-demo');
+
+	const marcarSeleccionActual = (srcActual: string) => {
+		opcionesGaleria.forEach((btn) => {
+			const esActual = Boolean(srcActual && btn.dataset.galeriaSrc === srcActual);
+			const check = btn.querySelector('[data-galeria-check]');
+			btn.classList.toggle('border-tema', esActual);
+			btn.classList.toggle('ring-2', esActual);
+			btn.classList.toggle('ring-tema/50', esActual);
+			check?.classList.toggle('hidden', !esActual);
+			check?.classList.toggle('flex', esActual);
+		});
+	};
+
+	const abrirGaleria = (srcActual = '') => {
+		marcarSeleccionActual(srcActual);
+		modalGaleria?.classList.remove('opacity-0', 'pointer-events-none');
+		modalGaleria?.classList.add('opacity-100');
+		modalGaleria?.setAttribute('aria-hidden', 'false');
+		contenidoGaleria?.classList.remove('scale-95');
+		contenidoGaleria?.classList.add('scale-100');
+	};
+
+	const cerrarGaleria = () => {
+		modalGaleria?.classList.remove('opacity-100');
+		modalGaleria?.classList.add('opacity-0', 'pointer-events-none');
+		modalGaleria?.setAttribute('aria-hidden', 'true');
+		contenidoGaleria?.classList.remove('scale-100');
+		contenidoGaleria?.classList.add('scale-95');
+	};
+
+	opcionesGaleria.forEach((btn) => {
+		btn.addEventListener('click', () => {
+			const src = btn.dataset.galeriaSrc || '';
+			const nombre = btn.dataset.galeriaNombre || 'Imagen demo';
+			window.dispatchEvent(
+				new CustomEvent('seleccionar-imagen-demo', { detail: { src, nombre } })
+			);
+			cerrarGaleria();
+		});
+	});
+
+	btnCerrarGaleria?.addEventListener('click', cerrarGaleria);
+
+	modalGaleria?.addEventListener('click', (e) => {
+		if (e.target === modalGaleria) cerrarGaleria();
+	});
+
+	document.addEventListener('keydown', (e) => {
+		if (e.key === 'Escape' && modalGaleria?.getAttribute('aria-hidden') === 'false') {
+			cerrarGaleria();
+		}
+	});
+
+	window.addEventListener('abrir-galeria-demo', (e: Event) => {
+		const actual = (e as CustomEvent<{ actual?: string }>).detail?.actual || '';
+		abrirGaleria(actual);
+	});
+</script>

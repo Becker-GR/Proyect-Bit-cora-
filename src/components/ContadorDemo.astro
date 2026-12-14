@@ -1,0 +1,214 @@
+---
+interface Props {
+	expiraEnMs?: number | null;
+	variante?: 'header' | 'login';
+}
+
+const { expiraEnMs = null, variante = 'header' } = Astro.props;
+const esLogin = variante === 'login';
+const etiqueta = expiraEnMs !== null ? 'EXPIRACIÓN DE DEMO' : 'MODO PRUEBA 24H';
+---
+
+<div
+	data-contador-demo
+	data-expira-ms={expiraEnMs !== null ? String(expiraEnMs) : ''}
+	data-es-real={expiraEnMs !== null ? '1' : '0'}
+	class:list={[
+		'flex flex-col items-center select-none',
+		esLogin ? 'mt-5 pt-4 border-t border-white/10 w-full' : 'mt-2.5 md:mt-0 md:items-end',
+	]}
+>
+	<span
+		data-cd-titulo
+		class:list={[
+			'text-[10px] font-bold tracking-[0.14em] uppercase mb-1.5 text-emerald-400 transition-colors duration-300',
+			!esLogin && 'md:text-right',
+		]}
+	>
+		{etiqueta}
+	</span>
+
+	<div class="flex items-center gap-1.5">
+		<div
+			data-cd-caja
+			class:list={[
+				'flex flex-col items-center justify-center rounded-xl border border-emerald-400/35 bg-slate-950/60 backdrop-blur-md shadow-inner transition-colors duration-300',
+				esLogin ? 'w-14 py-1.5' : 'w-12 py-1 2xl:w-14 2xl:py-1.5',
+			]}
+		>
+			<span data-cd-horas class:list={['font-extrabold tabular-nums leading-none text-emerald-400 transition-colors duration-300', esLogin ? 'text-lg' : 'text-base 2xl:text-lg']}>
+				24
+			</span>
+			<span class="text-[8px] font-semibold tracking-wider text-slate-400 mt-0.5 uppercase">Horas</span>
+		</div>
+
+		<span data-cd-sep class="font-bold text-emerald-400/80 text-sm pb-2 transition-colors duration-300">:</span>
+
+		<div
+			data-cd-caja
+			class:list={[
+				'flex flex-col items-center justify-center rounded-xl border border-emerald-400/35 bg-slate-950/60 backdrop-blur-md shadow-inner transition-colors duration-300',
+				esLogin ? 'w-14 py-1.5' : 'w-12 py-1 2xl:w-14 2xl:py-1.5',
+			]}
+		>
+			<span data-cd-minutos class:list={['font-extrabold tabular-nums leading-none text-emerald-400 transition-colors duration-300', esLogin ? 'text-lg' : 'text-base 2xl:text-lg']}>
+				00
+			</span>
+			<span class="text-[8px] font-semibold tracking-wider text-slate-400 mt-0.5 uppercase">Min</span>
+		</div>
+
+		<span data-cd-sep class="font-bold text-emerald-400/80 text-sm pb-2 transition-colors duration-300">:</span>
+
+		<div
+			data-cd-caja
+			class:list={[
+				'flex flex-col items-center justify-center rounded-xl border border-emerald-400/35 bg-slate-950/60 backdrop-blur-md shadow-inner transition-colors duration-300',
+				esLogin ? 'w-14 py-1.5' : 'w-12 py-1 2xl:w-14 2xl:py-1.5',
+			]}
+		>
+			<span data-cd-segundos class:list={['font-extrabold tabular-nums leading-none text-emerald-400 transition-colors duration-300', esLogin ? 'text-lg' : 'text-base 2xl:text-lg']}>
+				00
+			</span>
+			<span class="text-[8px] font-semibold tracking-wider text-slate-400 mt-0.5 uppercase">Seg</span>
+		</div>
+	</div>
+</div>
+
+<script>
+	const CLAVE_PRUEBA = 'demo-contador-prueba-ms';
+	const DURACION_24H_MS = 24 * 60 * 60 * 1000;
+	const SEIS_HORAS_MS = 6 * 60 * 60 * 1000;
+	const UNA_HORA_MS = 60 * 60 * 1000;
+
+	const PALETAS = {
+		verde: {
+			texto: 'text-emerald-400',
+			borde: 'border-emerald-400/35',
+			sep: 'text-emerald-400/80',
+		},
+		ambar: {
+			texto: 'text-amber-400',
+			borde: 'border-amber-400/40',
+			sep: 'text-amber-400/80',
+		},
+		rojo: {
+			texto: 'text-rose-400',
+			borde: 'border-rose-400/45',
+			sep: 'text-rose-400/80',
+		},
+	} as const;
+
+	const obtenerObjetivoPruebaMs = (): number => {
+		try {
+			const guardado = sessionStorage.getItem(CLAVE_PRUEBA);
+			const parsed = guardado ? Number(guardado) : NaN;
+			if (Number.isFinite(parsed) && parsed > Date.now()) {
+				return parsed;
+			}
+			const nuevo = Date.now() + DURACION_24H_MS;
+			sessionStorage.setItem(CLAVE_PRUEBA, String(nuevo));
+			return nuevo;
+		} catch {
+			return Date.now() + DURACION_24H_MS;
+		}
+	};
+
+	const inicializarContadoresDemo = () => {
+		const nodos = document.querySelectorAll<HTMLElement>('[data-contador-demo]');
+
+		nodos.forEach((root) => {
+			if (root.dataset.cdInit === '1') return;
+			root.dataset.cdInit = '1';
+
+			const esReal = root.dataset.esReal === '1';
+			const rawExpira = root.dataset.expiraMs;
+			let objetivoMs = esReal && rawExpira ? Number(rawExpira) : obtenerObjetivoPruebaMs();
+
+			const titulo = root.querySelector<HTMLElement>('[data-cd-titulo]');
+			const elHoras = root.querySelector<HTMLElement>('[data-cd-horas]');
+			const elMinutos = root.querySelector<HTMLElement>('[data-cd-minutos]');
+			const elSegundos = root.querySelector<HTMLElement>('[data-cd-segundos]');
+			const cajas = root.querySelectorAll<HTMLElement>('[data-cd-caja]');
+			const seps = root.querySelectorAll<HTMLElement>('[data-cd-sep]');
+
+			let nivelActual: keyof typeof PALETAS | null = null;
+			let intervalo: number | undefined;
+
+			const aplicarPaleta = (nivel: keyof typeof PALETAS) => {
+				if (nivelActual === nivel) return;
+				nivelActual = nivel;
+
+				const todasTexto = Object.values(PALETAS).map((p) => p.texto);
+				const todasBorde = Object.values(PALETAS).map((p) => p.borde);
+				const todasSep = Object.values(PALETAS).map((p) => p.sep);
+				const paleta = PALETAS[nivel];
+
+				[titulo, elHoras, elMinutos, elSegundos].forEach((el) => {
+					if (!el) return;
+					el.classList.remove(...todasTexto);
+					el.classList.add(paleta.texto);
+				});
+
+				cajas.forEach((caja) => {
+					caja.classList.remove(...todasBorde);
+					caja.classList.add(paleta.borde);
+				});
+
+				seps.forEach((sep) => {
+					sep.classList.remove(...todasSep);
+					sep.classList.add(paleta.sep);
+				});
+			};
+
+			const actualizar = () => {
+				let restante = objetivoMs - Date.now();
+
+				if (restante <= 0) {
+					if (esReal) {
+						restante = 0;
+						if (intervalo) clearInterval(intervalo);
+						if (elHoras) elHoras.textContent = '00';
+						if (elMinutos) elMinutos.textContent = '00';
+						if (elSegundos) elSegundos.textContent = '00';
+						aplicarPaleta('rojo');
+						if (window.location.pathname !== '/login') {
+							window.location.replace('/login');
+						} else {
+							window.location.reload();
+						}
+						return;
+					}
+					objetivoMs = Date.now() + DURACION_24H_MS;
+					try {
+						sessionStorage.setItem(CLAVE_PRUEBA, String(objetivoMs));
+					} catch {
+						// Ignorar si sessionStorage no está disponible
+					}
+					restante = DURACION_24H_MS;
+				}
+
+				const totalSeg = Math.floor(restante / 1000);
+				const horas = Math.floor(totalSeg / 3600);
+				const minutos = Math.floor((totalSeg % 3600) / 60);
+				const segundos = totalSeg % 60;
+
+				if (elHoras) elHoras.textContent = String(horas).padStart(2, '0');
+				if (elMinutos) elMinutos.textContent = String(minutos).padStart(2, '0');
+				if (elSegundos) elSegundos.textContent = String(segundos).padStart(2, '0');
+
+				if (restante > SEIS_HORAS_MS) {
+					aplicarPaleta('verde');
+				} else if (restante > UNA_HORA_MS) {
+					aplicarPaleta('ambar');
+				} else {
+					aplicarPaleta('rojo');
+				}
+			};
+
+			actualizar();
+			intervalo = window.setInterval(actualizar, 1000);
+		});
+	};
+
+	inicializarContadoresDemo();
+</script>

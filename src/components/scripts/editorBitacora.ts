@@ -1,6 +1,13 @@
 import { inicializarConfirmacionBorrado, type MostrarSnackbarFn } from './borradoBitacora';
-import { inicializarPopoverServicio } from './tiposServicioEditor';
 import { llenarTarjeta, type RegistroBitacoraForm } from './tarjetaBitacoraDom';
+import {
+	cargarRegistrosDemo,
+	agregarRegistroDemo,
+	actualizarRegistroDemo,
+	vaciarRegistrosDemo,
+	restaurarRegistrosDemo,
+} from './demoStorage';
+import type { RegistroDemo } from '../../data/demoCatalogo';
 
 // Listas Desplegables
 const allDropdown = document.querySelectorAll<HTMLDetailsElement>('.custom-dropdown');
@@ -72,7 +79,7 @@ const contenedor = document.getElementById('contenedor-registros');
 let tarjetaEnEdicion: HTMLElement | null = null;
 
 // Control de Evidencia Fotográfica
-const inputFoto = document.getElementById('input-foto') as HTMLInputElement | null;
+const btnAbrirGaleriaDemo = document.getElementById('btn-abrir-galeria-demo');
 const previewFotoBox = document.getElementById('preview-foto-box');
 const imgPreview = document.getElementById('img-preview') as HTMLImageElement | null;
 const nombreFoto = document.getElementById('nombre-foto');
@@ -82,26 +89,27 @@ let fotoActualDataUrl: string = '';
 
 const limpiarFoto = () => {
 	fotoActualDataUrl = '';
-	if (inputFoto) inputFoto.value = '';
 	if (imgPreview) imgPreview.src = '';
 	if (nombreFoto) nombreFoto.textContent = '';
 	previewFotoBox?.classList.remove('flex');
 	previewFotoBox?.classList.add('hidden');
 };
 
-inputFoto?.addEventListener('change', () => {
-	const file = inputFoto.files?.[0];
-	if (!file) return;
+btnAbrirGaleriaDemo?.addEventListener('click', () => {
+	window.dispatchEvent(
+		new CustomEvent('abrir-galeria-demo', { detail: { actual: fotoActualDataUrl } })
+	);
+});
 
-	const reader = new FileReader();
-	reader.onload = (e) => {
-		fotoActualDataUrl = (e.target?.result as string) || '';
-		if (imgPreview) imgPreview.src = fotoActualDataUrl;
-		if (nombreFoto) nombreFoto.textContent = file.name;
-		previewFotoBox?.classList.remove('hidden');
-		previewFotoBox?.classList.add('flex');
-	};
-	reader.readAsDataURL(file);
+window.addEventListener('seleccionar-imagen-demo', (e: Event) => {
+	const { src, nombre } = (e as CustomEvent<{ src?: string; nombre?: string }>).detail || {};
+	if (!src) return;
+
+	fotoActualDataUrl = src;
+	if (imgPreview) imgPreview.src = src;
+	if (nombreFoto) nombreFoto.textContent = nombre || 'Imagen seleccionada';
+	previewFotoBox?.classList.remove('hidden');
+	previewFotoBox?.classList.add('flex');
 });
 
 btnQuitarFoto?.addEventListener('click', (e) => {
@@ -125,15 +133,9 @@ btnVerPreview?.addEventListener('click', () => {
 	);
 });
 
-const { cerrarPopoverServicio } = inicializarPopoverServicio({
-	onSeleccionarTipo: (nombre) => setDropdownVal('tipoServicio', nombre),
-	mostrarSnackbar,
-});
-
 const resetEditor = () => {
 	tarjetaEnEdicion = null;
 	limpiarFoto();
-	cerrarPopoverServicio();
 
 	formEditor?.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>('input, textarea').forEach((el) => (el.value = ''));
 
@@ -268,84 +270,131 @@ btnConfirmar?.addEventListener('click', async () => {
 		return;
 	}
 
-	const formData = new FormData();
-	formData.append('fecha', registro.fecha);
-	formData.append('sucursal', registro.sucursal);
-	formData.append('area', registro.area);
-	formData.append('persona', registro.persona);
-	formData.append('descripcion', descripcion);
-	formData.append('tipoEquipo', registro.tipoEquipo);
-	formData.append('marcaModelo', registro.marcaModelo);
-	formData.append('serie', registro.serie);
-	formData.append('tipoServicio', registro.tipoServicio);
-	formData.append('estatus', registro.estatus);
+	const eraNueva = !tarjetaEnEdicion;
 
-	const archivoFoto = inputFoto?.files?.[0];
-	if (archivoFoto) {
-		formData.append('foto', archivoFoto);
-	} else if (tarjetaEnEdicion && !fotoActualDataUrl) {
-		formData.append('eliminarFoto', 'true');
-	}
-
-	const btnTextoOriginal = btnConfirmar.innerHTML;
-	btnConfirmar.textContent = 'Guardando...';
-	btnConfirmar.style.pointerEvents = 'none';
-
-	try {
-		if (tarjetaEnEdicion) {
-			const id = tarjetaEnEdicion.dataset.id;
-			if (id) formData.append('id', id);
-
-			const res = await fetch('/api/bitacora', { method: 'PUT', body: formData });
-			const resData = await res.json();
-			if (!res.ok) throw new Error(resData.error || 'Error al actualizar');
-
-			llenarTarjeta(tarjetaEnEdicion, {
-				registro,
+	if (tarjetaEnEdicion) {
+		const id = tarjetaEnEdicion.dataset.id || '';
+		if (id) {
+			actualizarRegistroDemo(id, {
+				...registro,
+				estatus: registro.estatus as RegistroDemo['estatus'],
 				descripcion,
-				fotoActualDataUrl,
-				evidenciaUrl: resData.data?.evidencia_url,
-				perfilTecnico: resData.data?.perfil_tecnico,
-				esNueva: false,
+				evidenciaUrl: fotoActualDataUrl,
 			});
-			tarjetaEnEdicion = null;
-			mostrarSnackbar('Tarjeta actualizada correctamente.', 'editado');
-		} else {
-			const res = await fetch('/api/bitacora', { method: 'POST', body: formData });
-			const resData = await res.json();
-			if (!res.ok) throw new Error(resData.error || 'Error al guardar');
-
-			const template = document.getElementById('template-registro') as HTMLTemplateElement | null;
-			if (template && contenedor) {
-				const clone = template.content.cloneNode(true) as DocumentFragment;
-				const tarjeta = clone.querySelector<HTMLElement>('.tarjeta-registro');
-				if (tarjeta && resData.data?.id) {
-					tarjeta.dataset.id = resData.data.id.toString();
-				}
-				llenarTarjeta(clone, {
-					registro,
-					descripcion,
-					fotoActualDataUrl,
-					evidenciaUrl: resData.data?.evidencia_url,
-					perfilTecnico: resData.data?.perfil_tecnico,
-					esNueva: true,
-				});
-				contenedor.prepend(clone);
-				mostrarSnackbar('Tarjeta guardada correctamente en Supabase.', 'exito');
-			}
 		}
 
-		window.dispatchEvent(new CustomEvent('actualizar-metricas'));
-		if (!formData.has('id')) {
-			window.dispatchEvent(new CustomEvent('paginar-bitacora', { detail: { reiniciarPagina: true } }));
-		}
-		cerrarModal();
-	} catch (err: any) {
-		mostrarSnackbar(`Error: ${err.message}`, 'error');
-	} finally {
-		btnConfirmar.innerHTML = btnTextoOriginal;
-		btnConfirmar.style.pointerEvents = 'auto';
+		llenarTarjeta(tarjetaEnEdicion, {
+			registro,
+			descripcion,
+			fotoActualDataUrl,
+			evidenciaUrl: fotoActualDataUrl,
+			esNueva: false,
+		});
+		tarjetaEnEdicion = null;
+		mostrarSnackbar('Tarjeta actualizada correctamente (Demo local).', 'editado');
+	} else {
+		const nuevoRegistro: RegistroDemo = {
+			id: `demo-${Date.now()}`,
+			...registro,
+			estatus: registro.estatus as RegistroDemo['estatus'],
+			descripcion,
+			evidenciaUrl: fotoActualDataUrl,
+			perfilTecnico: 'Invitado',
+		};
+
+		agregarRegistroDemo(nuevoRegistro);
+		agregarTarjetaAlDom(nuevoRegistro, true);
+		mostrarSnackbar('Tarjeta agregada en la Demo local.', 'exito');
 	}
+
+	window.dispatchEvent(new CustomEvent('actualizar-metricas'));
+	if (eraNueva) {
+		window.dispatchEvent(new CustomEvent('paginar-bitacora', { detail: { reiniciarPagina: true } }));
+	}
+	cerrarModal();
 });
+
+// Hidratación inicial, vaciado y restauración en localStorage (Modo Demo)
+const estadoVacioDemo = document.getElementById('estado-vacio-demo');
+const btnVaciarDemo = document.getElementById('btn-vaciar-demo');
+const textoVaciarDemo = document.getElementById('texto-vaciar-demo');
+const btnRestaurarDemo = document.getElementById('btn-restaurar-demo');
+
+const actualizarEstadoVacioDemo = () => {
+	const total = contenedor?.querySelectorAll('.tarjeta-registro').length || 0;
+	estadoVacioDemo?.classList.toggle('hidden', total > 0);
+	estadoVacioDemo?.classList.toggle('flex', total === 0);
+	btnVaciarDemo?.classList.toggle('hidden', total === 0);
+};
+
+const agregarTarjetaAlDom = (reg: RegistroDemo, alInicio = false) => {
+	const template = document.getElementById('template-registro') as HTMLTemplateElement | null;
+	if (!template || !contenedor) return;
+
+	const clone = template.content.cloneNode(true) as DocumentFragment;
+	const tarjeta = clone.querySelector<HTMLElement>('.tarjeta-registro');
+	if (tarjeta) {
+		tarjeta.dataset.id = reg.id;
+	}
+
+	llenarTarjeta(clone, {
+		registro: reg,
+		descripcion: reg.descripcion || '',
+		fotoActualDataUrl: reg.evidenciaUrl || '',
+		evidenciaUrl: reg.evidenciaUrl || '',
+		perfilTecnico: reg.perfilTecnico || 'Invitado',
+		esNueva: true,
+	});
+
+	if (alInicio) {
+		contenedor.prepend(clone);
+	} else {
+		contenedor.appendChild(clone);
+	}
+};
+
+const renderizarListaDemo = (registros: RegistroDemo[]) => {
+	contenedor?.querySelectorAll('.tarjeta-registro').forEach((el) => el.remove());
+	registros.forEach((reg) => agregarTarjetaAlDom(reg, false));
+	actualizarEstadoVacioDemo();
+	window.dispatchEvent(new CustomEvent('actualizar-metricas'));
+	window.dispatchEvent(new CustomEvent('paginar-bitacora', { detail: { reiniciarPagina: true } }));
+};
+
+let confirmandoVaciado = false;
+let timerVaciado: number | undefined;
+
+btnVaciarDemo?.addEventListener('click', () => {
+	if (!confirmandoVaciado) {
+		confirmandoVaciado = true;
+		if (textoVaciarDemo) textoVaciarDemo.textContent = '¿Seguro?';
+		btnVaciarDemo.classList.add('bg-rose-500', 'text-white');
+		timerVaciado = window.setTimeout(() => {
+			confirmandoVaciado = false;
+			if (textoVaciarDemo) textoVaciarDemo.textContent = 'Vaciar todo';
+			btnVaciarDemo.classList.remove('bg-rose-500', 'text-white');
+		}, 3000);
+		return;
+	}
+
+	if (timerVaciado) clearTimeout(timerVaciado);
+	confirmandoVaciado = false;
+	if (textoVaciarDemo) textoVaciarDemo.textContent = 'Vaciar todo';
+	btnVaciarDemo.classList.remove('bg-rose-500', 'text-white');
+
+	vaciarRegistrosDemo();
+	renderizarListaDemo([]);
+	mostrarSnackbar('Tabla y gráficas vaciadas correctamente.', 'exito');
+});
+
+btnRestaurarDemo?.addEventListener('click', () => {
+	const iniciales = restaurarRegistrosDemo();
+	renderizarListaDemo(iniciales);
+	mostrarSnackbar('Registros de ejemplo restaurados.', 'exito');
+});
+
+window.addEventListener('actualizar-metricas', actualizarEstadoVacioDemo);
+
+renderizarListaDemo(cargarRegistrosDemo());
 
 export {};

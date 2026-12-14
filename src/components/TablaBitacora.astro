@@ -1,9 +1,13 @@
 ---
 import { Icon } from "astro-icon/components";
 import FiltroBitacora from "./FiltroBitacora.astro";
-import BurbujaPerfil from "./BurbujaPerfil.astro";
 import ModalDescripcion from "./ModalDescripcion.astro";
-import { supabase, esDuenoRegistro, type PermisosBitacora } from "../lib/supabase";
+interface PermisosBitacora {
+	esAdmin: boolean;
+	puedeCrear: boolean;
+	puedeEditar: boolean;
+	puedeEliminar: boolean;
+}
 
 interface Props {
 	usuarioId?: string;
@@ -13,49 +17,9 @@ interface Props {
 }
 
 const {
-	usuarioId = '',
-	nombreUsuario = '',
-	permisos = { esAdmin: false, puedeCrear: false, puedeEditar: false, puedeEliminar: false },
-	tiposServicio = ['Mantenimiento Preventivo'],
+	permisos = { esAdmin: false, puedeCrear: true, puedeEditar: true, puedeEliminar: true },
+	tiposServicio = ['Mantenimiento Preventivo', 'Calibración de Red', 'Actualización de Firmware', 'Reemplazo Modular', 'Diagnóstico de Telemetría'],
 } = Astro.props;
-
-const { data: registros, error } = await supabase
-	.from('bitacora')
-	.select('*')
-	.order('created_at', { ascending: false });
-
-if (error) {
-	console.error("Error cargando bitácora:", error.message);
-}
-
-const { data: perfiles } = await supabase
-	.from('perfiles')
-	.select('nombre, puesto, rol, avatar_url')
-	.eq('estado', 'aprobado');
-
-const avataresPorNombre = new Map<string, string>();
-const perfilesPublicos: Record<string, { nombre: string; puesto: string; rol: string; avatar_url: string }> = {};
-
-perfiles?.forEach((p) => {
-	if (!p.nombre) return;
-	const clave = p.nombre.trim().toLowerCase();
-	if (p.avatar_url) avataresPorNombre.set(clave, p.avatar_url);
-	perfilesPublicos[clave] = {
-		nombre: p.nombre,
-		puesto: p.puesto || 'Soporte Técnico',
-		rol: p.rol || 'tecnico',
-		avatar_url: p.avatar_url || '',
-	};
-});
-
-const obtenerClaveEquipo = (tipo: string) => {
-	const t = (tipo || '').toLowerCase().trim();
-	if (t.includes('laptop')) return 'laptop';
-	if (t.includes('servidor')) return 'servidor';
-	if (t.includes('impresora')) return 'impresora';
-	if (t.includes('otro')) return 'otro';
-	return 'pc';
-};
 
 const columnasOrdenables = [
 	{ titulo: 'Fecha', slot: 'fecha', centrada: false },
@@ -114,6 +78,16 @@ const columnasOrdenables = [
 					<span>Nuevo Registro</span>
 				</button>
 			)}
+
+			<button
+				type="button"
+				id="btn-vaciar-demo"
+				class="flex-1 sm:flex-none font-semibold flex items-center gap-2 px-3.5 py-1.5 2xl:px-4 2xl:py-2 justify-center rounded-2xl bg-rose-500/15 text-rose-300 border border-rose-400/40 hover:bg-rose-500/25 hover:text-white cursor-pointer transition-all duration-200 hover:scale-105 active:scale-95 shadow-lg backdrop-blur-sm text-xs 2xl:text-sm"
+				title="Vaciar tabla y gráficas"
+			>
+				<Icon name="lucide:trash-2" class="w-4 h-4" />
+				<span id="texto-vaciar-demo">Vaciar todo</span>
+			</button>
 		</div>
 	</div>
 
@@ -152,17 +126,17 @@ const columnasOrdenables = [
 					<div class="min-w-0">
 						<div class="flex items-center gap-1.5 font-bold text-white text-[13px] 2xl:text-sm">
 							<Icon name="lucide:building-2" is:inline class="w-3.5 h-3.5 2xl:w-4 2xl:h-4 text-tema shrink-0" />
-							<span data-slot="area" class="truncate">Contabilidad</span>
+							<span data-slot="area" class="truncate">Infraestructura y Cloud</span>
 						</div>
 
-						<div class="flex items-center gap-1.5 text-[13px] 2xl:text-xs text-slate-400 mt-0.5">
-							<Icon name="lucide:users" is:inline class="w-3.5 h-3.5 text-slate-400 shrink-0" />
+						<div class="flex items-center gap-1.5 text-[12px] 2xl:text-xs text-slate-400 mt-0.5 font-semibold">
+							<Icon name="lucide:users" is:inline class="w-3.5 h-3.5 text-emerald-300 shrink-0" />
 							<span data-slot="persona" class="truncate">Usuario</span>
 						</div>
 
-						<div class="flex items-center gap-1.5 text-[11px] 2xl:text-xs text-slate-400 mt-0.5">
-							<Icon name="lucide:map-pin" is:inline class="w-3.5 h-3.5 text-slate-400 shrink-0" />
-							<span data-slot="sucursal" class="truncate">209</span>
+						<div class="flex items-center gap-1.5 text-[11px] 2xl:text-xs text-slate-300 mt-0.5 font-semibold">
+							<Icon name="lucide:map-pin" is:inline class="w-3.5 h-3.5 text-orange-400 shrink-0" />
+							<span data-slot="sucursal" class="truncate">Sucursal Gemini 201</span>
 						</div>
 					</div>
 
@@ -176,39 +150,27 @@ const columnasOrdenables = [
 						</div>
 						
 						<div class="overflow-hidden">
-							<p data-slot="marcaModelo" class="font-bold text-white text-[13px] 2xl:text-sm truncate">Gigabyte</p>
+							<p data-slot="marcaModelo" class="font-bold text-white text-[13px] 2xl:text-sm truncate">Gemini PC Ultra</p>
 							
-							<div class="flex items-center gap-1.5 text-[11px] 2xl:text-xs text-slate-400 mt-0.5">
-								<Icon name="lucide:computer" is:inline class="w-3 h-3 2xl:w-3.5 2xl:h-3.5 text-slate-400 shrink-0" />
-								<span data-slot="tipoEquipo" class="truncate">PC de Escritorio</span>
+							<div class="flex items-center gap-1.5 text-[11px] 2xl:text-xs text-slate-300 mt-0.5 font-semibold">
+								<Icon name="lucide:computer" is:inline class="w-3 h-3 2xl:w-3.5 2xl:h-3.5 text-emerald-300 shrink-0" />
+								<span data-slot="tipoEquipo" class="truncate">PC</span>
 							</div>
 
-							<div class="flex items-center gap-1.5 text-[11px] 2xl:text-xs text-slate-400 mt-0.5">
-								<Icon name="lucide:barcode" is:inline class="w-3.5 h-3.5 text-slate-400 shrink-0" />
-								<span class="truncate">S/N <span data-slot="serie" class="text-slate-300">565673</span></span>
+							<div class="flex items-center gap-1.5 text-[12px] 2xl:text-xs text-slate-400 mt-0.5">
+								<Icon name="lucide:barcode" is:inline class="w-3.5 h-3.5 text-sky-400 shrink-0" />
+								<span class="truncate">S/N <span data-slot="serie" class="text-slate-300">GMN-0001</span></span>
 							</div>
 						</div>
 					</div>
 
 					<div class="min-w-0">
-						<p data-slot="tipoServicio" class="font-medium text-slate-200 text-[13px] 2xl:text-sm truncate">Mantenimiento Preventivo</p>
+						<p data-slot="tipoServicio" class="font-bold text-slate-200 text-[13px] 2xl:text-sm truncate">Mantenimiento Preventivo</p>
 						
-							<p class="flex items-center gap-1.5 text-[11px] 2xl:text-xs text-slate-400 mt-0.5 font-semibold min-w-0">
-								<span>Téc:</span>
-								<button
-									type="button"
-									class="btn-ver-perfil-tec flex items-center gap-1.5 min-w-0 cursor-pointer rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tema"
-									title="Ver perfil del técnico"
-								>
-									<img
-										data-slot="avatarTecnico"
-										src=""
-										alt=""
-										class="w-6 h-6 rounded-full object-cover border border-tema/50 shrink-0 hidden"
-									/>
-									<span data-slot="perfilTecnico" class="transition-colors hover:text-tema text-emerald-400 truncate">Admin TI</span>
-								</button>
-							</p>
+						<p class="flex items-center gap-1.5 text-[12px] 2xl:text-xs text-slate-400 mt-0.5 font-semibold min-w-0">
+							<span>Téc:</span>
+							<span data-slot="perfilTecnico" class="text-emerald-400 truncate">Invitado</span>
+						</p>
 					</div>
 					
 					<div class="flex justify-center">
@@ -255,152 +217,30 @@ const columnasOrdenables = [
 				</div>
 			</template>
 
-			{registros && registros.map((reg: any, index: number) => {
-				const estatusLower = (reg.estatus || '').toLowerCase().trim();
-				const claveEquipo = obtenerClaveEquipo(reg.tipo_equipo);
-				const estiloBadge = estatusLower === 'concluido' || estatusLower === 'concluidos'
-					? { badge: 'border-emerald-400/40 bg-emerald-400/10 text-emerald-300', dot: 'bg-emerald-400' }
-					: estatusLower === 'en proceso'
-					? { badge: 'border-indigo-400/40 bg-indigo-400/10 text-indigo-300', dot: 'bg-indigo-400' }
-					: { badge: 'border-amber-400/40 bg-amber-400/10 text-amber-300', dot: 'bg-amber-400' };
-
-				const tieneDescripcion = Boolean(reg.descripcion && reg.descripcion.trim());
-				const esPropio = esDuenoRegistro(reg, usuarioId, nombreUsuario);
-				const puedeEditarFila = permisos.esAdmin || (permisos.puedeEditar && esPropio);
-				const puedeEliminarFila = permisos.esAdmin || (permisos.puedeEliminar && esPropio);
-
-				return (
-					<div 
-						class={`tarjeta-registro grid grid-cols-[90px_1.2fr_1.5fr_1.2fr_115px_68px_102px] 2xl:grid-cols-[110px_1.2fr_1.6fr_1.3fr_130px_72px_112px] gap-4 items-center px-5 py-2 2xl:px-6 2xl:py-3 rounded-2xl border border-tema/40 bg-tema-fondo/50 hover:border-tema hover:bg-tema-fondo/80 transition-all duration-200${index >= 5 ? ' hidden' : ''}`}
-						data-id={reg.id}
-						data-descripcion={reg.descripcion || ''}
-					>
-						<div>
-							<span data-slot="fecha" class="text-slate-200 font-medium text-sm 2xl:text-sm">{reg.fecha}</span>
-						</div>
-
-						<div class="min-w-0">
-							<div class="flex items-center gap-1.5 font-bold text-white text-[13px] 2xl:text-sm">
-								<Icon name="lucide:building-2" is:inline class="w-3.5 h-3.5 2xl:w-4 2xl:h-4 text-tema shrink-0" />
-								<span data-slot="area" class="truncate">{reg.area}</span>
-							</div>
-
-							<div class="flex items-center gap-1.5 text-[12px] 2xl:text-xs text-slate-400 mt-0.5 font-semibold">
-								<Icon name="lucide:users" is:inline class="w-3.5 h-3.5 text-emerald-300 shrink-0" />
-								<span data-slot="persona" class="truncate">{reg.trabajador_asignado}</span>
-							</div>
-
-							<div class="flex items-center gap-1.5 text-[11px] 2xl:text-xs text-slate-300 mt-0.5 font-semibold">
-								<Icon name="lucide:map-pin" is:inline class="w-3.5 h-3.5 text-orange-400 shrink-0" />
-								<span data-slot="sucursal" class="truncate">{reg.sucursal}</span>
-							</div>
-						</div>
-
-						<div class="flex items-center gap-2.5 2xl:gap-3 min-w-0">
-							<div class="w-8 h-8 2xl:w-10 2xl:h-10 rounded-lg bg-tema/10 border border-tema/50 flex items-center justify-center shrink-0">
-								<Icon name="lucide:laptop" data-equipo-icon="laptop" is:inline class={`w-4 h-4 2xl:w-5 2xl:h-5 text-tema ${claveEquipo === 'laptop' ? '' : 'hidden'}`} />
-								<Icon name="lucide:monitor" data-equipo-icon="pc" is:inline class={`w-4 h-4 2xl:w-5 2xl:h-5 text-tema ${claveEquipo === 'pc' ? '' : 'hidden'}`} />
-								<Icon name="lucide:server" data-equipo-icon="servidor" is:inline class={`w-4 h-4 2xl:w-5 2xl:h-5 text-tema ${claveEquipo === 'servidor' ? '' : 'hidden'}`} />
-								<Icon name="lucide:printer" data-equipo-icon="impresora" is:inline class={`w-4 h-4 2xl:w-5 2xl:h-5 text-tema ${claveEquipo === 'impresora' ? '' : 'hidden'}`} />
-								<Icon name="lucide:cpu" data-equipo-icon="otro" is:inline class={`w-4 h-4 2xl:w-5 2xl:h-5 text-tema ${claveEquipo === 'otro' ? '' : 'hidden'}`} />
-							</div>
-							
-							<div class="overflow-hidden">
-								<p data-slot="marcaModelo" class="font-bold text-white text-[13px] 2xl:text-sm truncate">{reg.marca_modelo}</p>
-								
-								<div class="flex items-center gap-1.5 text-[11px] 2xl:text-xs text-slate-300 mt-0.5 font-semibold">
-									<Icon name="lucide:computer" is:inline class="w-3 h-3 2xl:w-3.5 2xl:h-3.5 text-emerald-300 shrink-0" />
-									<span data-slot="tipoEquipo" class="truncate">{reg.tipo_equipo}</span>
-								</div>
-
-								<div class="flex items-center gap-1.5 text-[12px] 2xl:text-xs text-slate-400 mt-0.5">
-									<Icon name="lucide:barcode" is:inline class="w-3.5 h-3.5 text-sky-400 shrink-0" />
-									<span class="truncate">S/N <span data-slot="serie" class="text-slate-300">{reg.num_serie}</span></span>
-								</div>
-							</div>
-						</div>
-
-						<div class="min-w-0">
-							<p data-slot="tipoServicio" class="font-bold text-slate-200 text-[13px] 2xl:text-sm truncate">{reg.tipo_servicio}</p>
-							{(() => {
-								const nombreTec = reg.perfil_tecnico || 'Admin TI';
-								const avatarTec = avataresPorNombre.get(nombreTec.trim().toLowerCase()) || '';
-								return (
-									<p class="flex items-center gap-1.5 text-[12px] 2xl:text-xs text-slate-400 mt-0.5 font-semibold min-w-0">
-										<span>Téc:</span>
-										<button
-											type="button"
-											class="btn-ver-perfil-tec flex items-center gap-1.5 min-w-0 cursor-pointer rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tema"
-											title={`Ver perfil de ${nombreTec}`}
-										>
-											{avatarTec && (
-												<img
-													data-slot="avatarTecnico"
-													src={avatarTec}
-													alt={nombreTec}
-													loading="lazy"
-													class="w-6 h-6 rounded-full object-cover border border-tema/50 shrink-0"
-												/>
-											)}
-											<span data-slot="perfilTecnico" class="transition-colors hover:text-tema text-emerald-400 truncate">{nombreTec}</span>
-										</button>
-									</p>
-								);
-							})()}
-						</div>
-						
-						<div class="flex justify-center">
-							<span data-slot="estatusBadge" class={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[12px] 2xl:text-xs font-bold border ${estiloBadge.badge}`}>
-								<span data-slot="estatusDot" class={`w-1.5 h-1.5 rounded-full ${estiloBadge.dot}`}></span>
-								<span data-slot="estatusTexto">{reg.estatus}</span>
-							</span>
-						</div>
-
-						<div class="flex justify-center">
-							<div data-slot="evidencia" class="w-9 h-9 2xl:w-10 2xl:h-10 rounded-lg border border-tema/40 bg-tema-950/60 flex items-center justify-center overflow-hidden cursor-pointer hover:border-tema transition-colors shadow-sm">
-								{reg.evidencia_url ? (
-									<img src={reg.evidencia_url} alt="Evidencia" loading="lazy" class="w-full h-full object-cover" />
-								) : (
-									<Icon name="lucide:image" is:inline class="w-4 h-4 2xl:w-5 2xl:h-5 text-tema/80" />
-								)}
-							</div>
-						</div>
-
-						<!-- Botones de Acción -->
-						<div class="flex items-center justify-center gap-1 2xl:gap-1.5">
-							<button
-								type="button"
-								class={`btn-ver-descripcion p-1.5 rounded-lg hover:text-tema hover:bg-tema/10 transition-colors cursor-pointer ${tieneDescripcion ? 'text-tema' : 'text-slate-400/45'}`}
-								title={tieneDescripcion ? 'Ver descripción' : 'Sin descripción'}
-							>
-								<Icon name="lucide:file-text" is:inline class="w-4 h-4 2xl:w-18px 2xl:h-18px" />
-							</button>
-							{puedeEditarFila && (
-								<button
-									type="button"
-									class="btn-editar-tarjeta p-1.5 rounded-lg text-slate-300 hover:text-tema hover:bg-tema/10 transition-colors cursor-pointer"
-									title="Editar registro"
-								>
-									<Icon name="lucide:pencil" is:inline class="w-4 h-4 2xl:w-18px 2xl:h-18px" />
-								</button>
-							)}
-							{puedeEliminarFila && (
-								<button
-									type="button"
-									class="btn-borrar-tarjeta p-1.5 rounded-lg text-slate-300 hover:text-rose-400 hover:bg-rose-400/10 transition-colors cursor-pointer"
-									title="Eliminar registro"
-								>
-									<Icon name="lucide:trash" is:inline class="w-4 h-4 2xl:w-18px 2xl:h-18px" />
-								</button>
-							)}
-						</div>
-					</div>
-				);
-			})}
-
 			</div>
 
 		</div>
+	</div>
+
+	<div
+		id="estado-vacio-demo"
+		class="hidden flex-col items-center justify-center gap-3 py-10 px-4 text-center border border-dashed border-tema/35 rounded-2xl bg-tema-fondo/30"
+	>
+		<div class="w-11 h-11 rounded-2xl bg-tema/10 border border-tema/35 flex items-center justify-center text-tema">
+			<Icon name="lucide:inbox" is:inline class="w-5 h-5" />
+		</div>
+		<div>
+			<p class="text-sm font-semibold text-slate-200">La bitácora demo está vacía</p>
+			<p class="text-xs text-slate-400 mt-0.5">Crea un registro nuevo o vuelve a cargar las tarjetas de ejemplo.</p>
+		</div>
+		<button
+			type="button"
+			id="btn-restaurar-demo"
+			class="flex items-center gap-2 px-4 py-2 rounded-xl bg-tema/15 hover:bg-tema/25 border border-tema/50 text-tema text-xs font-semibold cursor-pointer transition-colors"
+		>
+			<Icon name="lucide:rotate-ccw" is:inline class="w-3.5 h-3.5" />
+			<span>Cargar registros de ejemplo</span>
+		</button>
 	</div>
 
 	<div
@@ -440,8 +280,6 @@ const columnasOrdenables = [
 			</button>
 		</div>
 	</div>
-
-	<BurbujaPerfil perfilesPublicos={perfilesPublicos} />
 
 	<ModalDescripcion />
 

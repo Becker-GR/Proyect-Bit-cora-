@@ -1,15 +1,18 @@
 ---
 import { Icon } from 'astro-icon/components';
+import ModalGaleriaDemo from './ModalGaleriaDemo.astro';
+import {
+	SUCURSALES_DEMO,
+	AREAS_DEMO,
+	TIPOS_SERVICIO_DEMO,
+} from '../data/demoCatalogo';
 
 interface Props {
 	tiposServicio?: string[];
 	puedeAgregarTipo?: boolean;
 }
 
-const {
-	tiposServicio = ['Mantenimiento Preventivo'],
-	puedeAgregarTipo = false,
-} = Astro.props;
+const { tiposServicio = [...TIPOS_SERVICIO_DEMO] } = Astro.props;
 ---
 
 <!-- Modal de Confirmación con pantalla borrosa (Eliminar registro) -->
@@ -95,12 +98,9 @@ const {
 							<Icon name="lucide:chevron-down" class="w-4 h-4 text-tema transition-transform duration-200 group-open:rotate-180" />
 						</summary>
 						<div class="absolute left-0 right-0 mt-1.5 z-50 bg-tema-fondo border border-tema/50 rounded-xl shadow-xl shadow-black/80 py-1 overflow-hidden backdrop-blur-md max-h-48 overflow-y-auto">
-							<button type="button" class="w-full text-left px-3 py-1.5 text-xs text-slate-200 hover:bg-tema/20 hover:text-tema transition-colors cursor-pointer dropdown-option" data-value="209">Suc. 209</button>
-							<button type="button" class="w-full text-left px-3 py-1.5 text-xs text-slate-200 hover:bg-tema/20 hover:text-tema transition-colors cursor-pointer dropdown-option" data-value="Suc. Constituyentes">Suc. Constituyentes</button>
-							<button type="button" class="w-full text-left px-3 py-1.5 text-xs text-slate-200 hover:bg-tema/20 hover:text-tema transition-colors cursor-pointer dropdown-option" data-value="Suc. Cedis">Suc. Cedis</button>
-							<button type="button" class="w-full text-left px-3 py-1.5 text-xs text-slate-200 hover:bg-tema/20 hover:text-tema transition-colors cursor-pointer dropdown-option" data-value="Suc. R. Viejo">Suc. R. Viejo</button>
-							<button type="button" class="w-full text-left px-3 py-1.5 text-xs text-slate-200 hover:bg-tema/20 hover:text-tema transition-colors cursor-pointer dropdown-option" data-value="Suc. Reg. 99">Suc. Reg. 99</button>
-							<button type="button" class="w-full text-left px-3 py-1.5 text-xs text-slate-200 hover:bg-tema/20 hover:text-tema transition-colors cursor-pointer dropdown-option" data-value="Suc. AV. Colosio">Suc. AV. Colosio</button>
+							{SUCURSALES_DEMO.map((sucursal) => (
+								<button type="button" class="w-full text-left px-3 py-1.5 text-xs text-slate-200 hover:bg-tema/20 hover:text-tema transition-colors cursor-pointer dropdown-option" data-value={sucursal}>{sucursal}</button>
+							))}
 						</div>
 					</details>
 
@@ -111,16 +111,9 @@ const {
 							<Icon name="lucide:chevron-down" class="w-4 h-4 text-tema transition-transform duration-200 group-open:rotate-180" />
 						</summary>
 						<div class="absolute left-0 right-0 mt-1.5 z-50 bg-tema-fondo border border-tema/50 rounded-xl shadow-xl shadow-black/80 py-1 overflow-hidden backdrop-blur-md max-h-48 overflow-y-auto">
-							<button type="button" class="w-full text-left px-3 py-1.5 text-xs text-slate-200 hover:bg-tema/20 hover:text-tema transition-colors cursor-pointer dropdown-option" data-value="Almacén">Almacén</button>
-							<button type="button" class="w-full text-left px-3 py-1.5 text-xs text-slate-200 hover:bg-tema/20 hover:text-tema transition-colors cursor-pointer dropdown-option" data-value="Cajas">Cajas</button>
-							<button type="button" class="w-full text-left px-3 py-1.5 text-xs text-slate-200 hover:bg-tema/20 hover:text-tema transition-colors cursor-pointer dropdown-option" data-value="Caseta">Caseta</button>
-							<button type="button" class="w-full text-left px-3 py-1.5 text-xs text-slate-200 hover:bg-tema/20 hover:text-tema transition-colors cursor-pointer dropdown-option" data-value="Contabilidad">Contabilidad</button>
-							<button type="button" class="w-full text-left px-3 py-1.5 text-xs text-slate-200 hover:bg-tema/20 hover:text-tema transition-colors cursor-pointer dropdown-option" data-value="Flotilla">Flotilla</button>
-							<button type="button" class="w-full text-left px-3 py-1.5 text-xs text-slate-200 hover:bg-tema/20 hover:text-tema transition-colors cursor-pointer dropdown-option" data-value="Logística">Logística</button>
-							<button type="button" class="w-full text-left px-3 py-1.5 text-xs text-slate-200 hover:bg-tema/20 hover:text-tema transition-colors cursor-pointer dropdown-option" data-value="Mesa de Control">Mesa de Control</button>
-							<button type="button" class="w-full text-left px-3 py-1.5 text-xs text-slate-200 hover:bg-tema/20 hover:text-tema transition-colors cursor-pointer dropdown-option" data-value="RRHH">RRHH</button>
-							<button type="button" class="w-full text-left px-3 py-1.5 text-xs text-slate-200 hover:bg-tema/20 hover:text-tema transition-colors cursor-pointer dropdown-option" data-value="Soporte Técnico">Soporte Técnico</button>
-							<button type="button" class="w-full text-left px-3 py-1.5 text-xs text-slate-200 hover:bg-tema/20 hover:text-tema transition-colors cursor-pointer dropdown-option" data-value="Ventas">Ventas</button>
+							{AREAS_DEMO.map((area) => (
+								<button type="button" class="w-full text-left px-3 py-1.5 text-xs text-slate-200 hover:bg-tema/20 hover:text-tema transition-colors cursor-pointer dropdown-option" data-value={area}>{area}</button>
+							))}
 						</div>
 					</details>
 
@@ -177,72 +170,24 @@ const {
 						/>
 					</div>
 
-					<!-- Tipo de Servicio + botón para agregar otro -->
-					<div class="relative flex items-center gap-2">
-						<details class="custom-dropdown relative group flex-1 min-w-0" data-field="tipoServicio" data-placeholder="Tipo de Servicio">
-							<summary class="flex items-center justify-between w-full px-3 py-1.5 text-sm rounded-xl bg-tema-fondo text-white border border-tema/50 hover:border-tema cursor-pointer transition-colors list-none [&::-webkit-details-marker]:hidden select-none">
-								<span class="dropdown-label text-slate-300 text-xs truncate">Tipo de Servicio</span>
-								<Icon name="lucide:chevron-down" class="w-4 h-4 text-tema shrink-0 transition-transform duration-200 group-open:rotate-180" />
-							</summary>
-							<div id="opciones-tipo-servicio" class="absolute left-0 right-0 mt-1.5 z-50 bg-tema-fondo border border-tema/50 rounded-xl shadow-xl shadow-black/80 py-1 overflow-y-auto max-h-48 backdrop-blur-md">
-								{tiposServicio.map((tipo) => (
-									<button
-										type="button"
-										class="w-full text-left px-3 py-1.5 text-xs text-slate-200 hover:bg-tema/20 hover:text-tema transition-colors cursor-pointer dropdown-option"
-										data-value={tipo}
-									>
-										{tipo}
-									</button>
-								))}
-							</div>
-						</details>
-
-						{puedeAgregarTipo && (
-							<>
+					<!-- Tipo de Servicio (opciones fijas demo, sin botón +) -->
+					<details class="custom-dropdown relative group" data-field="tipoServicio" data-placeholder="Tipo de Servicio">
+						<summary class="flex items-center justify-between w-full px-3 py-1.5 text-sm rounded-xl bg-tema-fondo text-white border border-tema/50 hover:border-tema cursor-pointer transition-colors list-none [&::-webkit-details-marker]:hidden select-none">
+							<span class="dropdown-label text-slate-300 text-xs truncate">Tipo de Servicio</span>
+							<Icon name="lucide:chevron-down" class="w-4 h-4 text-tema shrink-0 transition-transform duration-200 group-open:rotate-180" />
+						</summary>
+						<div id="opciones-tipo-servicio" class="absolute left-0 right-0 mt-1.5 z-50 bg-tema-fondo border border-tema/50 rounded-xl shadow-xl shadow-black/80 py-1 overflow-y-auto max-h-48 backdrop-blur-md">
+							{tiposServicio.map((tipo) => (
 								<button
 									type="button"
-									id="btn-abrir-nuevo-servicio"
-									class="p-2 rounded-xl bg-tema/10 border border-tema/50 text-tema hover:bg-tema/20 hover:border-tema transition-colors cursor-pointer shrink-0"
-									title="Agregar nuevo tipo de servicio"
+									class="w-full text-left px-3 py-1.5 text-xs text-slate-200 hover:bg-tema/20 hover:text-tema transition-colors cursor-pointer dropdown-option"
+									data-value={tipo}
 								>
-									<Icon name="lucide:plus" class="w-4 h-4" />
+									{tipo}
 								</button>
-
-								<!-- Campo flotante -->
-								<div
-									id="popover-nuevo-servicio"
-									class="hidden absolute right-0 bottom-full mb-2 w-64 z-60 p-3 rounded-xl bg-tema-fondo/95 border border-tema/70 shadow-2xl shadow-black/90 backdrop-blur-md flex-col gap-2"
-								>
-									<span class="text-[11px] font-bold text-tema uppercase tracking-wider">
-										Nuevo tipo de servicio
-									</span>
-									<input
-										type="text"
-										id="input-nuevo-servicio"
-										maxlength="60"
-										placeholder="Ej. Mantenimiento Correctivo"
-										class="w-full px-2.5 py-1.5 text-xs rounded-lg bg-slate-950/60 text-white placeholder:text-slate-400 border border-tema/40 focus:outline-none focus:border-tema"
-									/>
-									<div class="flex items-center justify-end gap-1.5 pt-0.5">
-										<button
-											type="button"
-											id="btn-cancelar-nuevo-servicio"
-											class="px-2.5 py-1 rounded-lg text-[11px] font-semibold text-slate-300 hover:bg-slate-800 cursor-pointer"
-										>
-											Cancelar
-										</button>
-										<button
-											type="button"
-											id="btn-guardar-nuevo-servicio"
-											class="px-3 py-1 rounded-lg text-[11px] font-bold bg-tema text-tema-fondo hover:opacity-90 cursor-pointer disabled:opacity-50"
-										>
-											Agregar
-										</button>
-									</div>
-								</div>
-							</>
-						)}
-					</div>
+							))}
+						</div>
+					</details>
 
 					<!-- Estatus -->
 					<details class="custom-dropdown relative group" data-field="estatus" data-placeholder="Estatus">
@@ -282,23 +227,14 @@ const {
 
 				<div class="relative flex flex-wrap items-center gap-3">
 					<!-- Input oculto visualmente pero accesible por teclado -->
-					<input
-						type="file"
-						id="input-foto"
-						name="evidencia_foto"
-						accept="image/*"
-						class="sr-only peer"
-					/>
-
-					<!-- Botón para seleccionar archivo -->
-					<label
-						for="input-foto"
-						id="label-subir-foto"
-						class="shrink-0 flex items-center gap-2 px-3 py-1.5 rounded-xl border border-dashed border-tema/60 hover:border-tema bg-tema/5 hover:bg-tema/10 text-tema text-xs font-medium cursor-pointer transition-colors peer-focus-visible:ring-2 peer-focus-visible:ring-tema peer-focus-visible:ring-offset-2 peer-focus-visible:ring-offset-tema-fondo"
+					<button
+						type="button"
+						id="btn-abrir-galeria-demo"
+						class="shrink-0 flex items-center gap-2 px-3 py-1.5 rounded-xl border border-tema/60 hover:border-tema bg-tema/5 hover:bg-tema/10 text-tema text-xs font-medium cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tema"
 					>
-						<Icon name="lucide:image-plus" class="w-4 h-4" aria-hidden="true" />
-						<span id="texto-subir-foto">Subir imagen</span>
-					</label>
+						<Icon name="lucide:images" class="w-4 h-4" aria-hidden="true" />
+						<span>Seleccionar imagen</span>
+					</button>
 
 					<!-- Previsualización -->
 					<div
@@ -363,6 +299,8 @@ const {
 		</form>
 	</div>
 </div>
+
+<ModalGaleriaDemo />
 
 <script>
 	import './scripts/editorBitacora';

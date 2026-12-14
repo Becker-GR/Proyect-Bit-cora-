@@ -1,7 +1,7 @@
 ---
 import { Icon } from 'astro-icon/components';
 import VistasRapidas from './VistasRapidas.astro';
-import ModalAvatar from './ModalAvatar.astro';
+
 interface Props {
 	nombre?: string;
 	puesto?: string;
@@ -10,12 +10,9 @@ interface Props {
 	pendientesCount?: number;
 }
 
-const { 
-	nombre = 'Admin TI',
-	puesto = 'Soporte Técnico',
-	avatarUrl = '',
-	esAdmin = false,
-	pendientesCount = 0,
+const {
+	nombre = 'Invitado',
+	puesto = 'Modo Demo',
 } = Astro.props;
 ---
 
@@ -67,25 +64,9 @@ const {
 
 			<div class="absolute left-0 top-full mt-2 w-full z-50 bg-tema-fondo/95 md:bg-tema-fondo/90 border border-tema/60 rounded-2xl p-3 shadow-2xl shadow-black/80 backdrop-blur-md flex flex-col gap-2">
 				<div class="backdrop-blur-sm flex items-center gap-3 p-2 bg-tema-fondo/30 rounded-xl border border-tema/20">
-					<button
-						type="button"
-						id="btn-abrir-avatar"
-						class="group/avatar relative w-10 h-10 rounded-full bg-tema-400/20 border border-tema/50 hover:border-tema flex items-center justify-center shrink-0 overflow-hidden cursor-pointer"
-						title="Ver o cambiar foto de perfil"
-					>
-						<img
-							id="perfil-avatar-img"
-							src={avatarUrl || ''}
-							alt={`Avatar de ${nombre}`}
-							class={`w-full h-full object-cover ${avatarUrl ? '' : 'hidden'}`}
-						/>
-						<span id="perfil-avatar-icono" class={avatarUrl ? 'hidden' : 'flex items-center justify-center'}>
-							<Icon name="lucide:user" class="w-6 h-6 text-tema" />
-						</span>
-						<span class="absolute inset-0 bg-black/55 opacity-0 group-hover/avatar:opacity-100 transition-opacity flex items-center justify-center text-white">
-							<Icon name="lucide:camera" class="w-4 h-4" />
-						</span>
-					</button>
+					<div class="w-10 h-10 rounded-full bg-tema-400/20 border border-tema/50 flex items-center justify-center shrink-0">
+						<Icon name="lucide:user" class="w-5 h-5 text-tema" />
+					</div>
 
 					<div class="overflow-hidden">
 						<p id="perfil-nombre-usuario" class="text-[15px] font-bold text-white truncate">{nombre}</p>
@@ -115,30 +96,6 @@ const {
 
 		<VistasRapidas />
 
-		{esAdmin && (
-			<div class="flex flex-col gap-2 pt-4 mt-1 border-t border-tema/40">
-				<span class="text-xs font-semibold text-tema/80 uppercase tracking-wider px-1">
-					Administración
-				</span>
-				<button
-					type="button"
-					id="btn-usuarios-registrados"
-					class="w-full flex items-center justify-between gap-2 px-3.5 py-2.5 text-xs md:text-sm rounded-xl text-slate-200 hover:text-tema hover:bg-tema/10 border border-tema/30 hover:border-tema/60 transition-all cursor-pointer hover:scale-[1.02] active:scale-95"
-				>
-					<span class="flex items-center gap-3 min-w-0">
-						<Icon name="lucide:users" class="w-4 h-4 md:w-4.5 md:h-4.5 text-tema shrink-0" />
-						<span class="truncate font-medium">Usuarios</span>
-					</span>
-					<span
-						id="badge-usuarios-pendientes"
-						class={`px-1.5 py-0.5 rounded-full bg-amber-400 text-slate-950 text-[10px] font-bold leading-none shrink-0 ${pendientesCount > 0 ? '' : 'hidden'}`}
-					>
-						{pendientesCount}
-					</span>
-				</button>
-			</div>
-		)}
-
 	</nav>
 </aside>
 
@@ -157,9 +114,9 @@ const {
 		</div>
 
 		<div class="flex flex-col gap-1">
-			<h3 class="font-bold text-base text-rose-300">Cerrar Sesión</h3>
+			<h3 class="font-bold text-base text-rose-300">Salir de la Demo</h3>
 			<p class="text-xs text-slate-300 leading-relaxed">
-				¿Seguro que deseas salir de la bitácora? Tendrás que volver a iniciar sesión para acceder.
+				¿Deseas regresar a la pantalla de inicio de invitado?
 			</p>
 		</div>
 
@@ -182,8 +139,6 @@ const {
 	</div>
 </div>
 
-<ModalAvatar nombre={nombre} avatarUrl={avatarUrl} />
-
 <script>
 	const sidebar = document.getElementById('sidebar-izq');
 	const backdropSidebar = document.getElementById('backdrop-sidebar-izq');
@@ -192,17 +147,7 @@ const {
 	const btnCerrarSesion = document.getElementById('btn-cerrar-sesion');
 	const profileMenu = document.getElementById('profile-dropdown');
 	const layoutWrapper = document.getElementById('layout-wrapper');
-	const btnAbrirAvatar = document.getElementById('btn-abrir-avatar');
 	const esModoOverlay = () => window.innerWidth < 1024 || window.innerHeight < 520;
-
-	btnAbrirAvatar?.addEventListener('click', (e) => {
-		e.stopPropagation();
-		profileMenu?.removeAttribute('open');
-		if (esModoOverlay()) {
-			cerrarSidebar();
-		}
-		window.dispatchEvent(new CustomEvent('abrir-modal-avatar'));
-	});
 
 	const abrirSidebar = () => {
 		sidebar?.classList.remove('sidebar-oculto');
@@ -236,25 +181,6 @@ const {
 	const btnCancelarLogout = document.getElementById('btn-cancelar-logout');
 	const btnConfirmarLogout = document.getElementById('btn-confirmar-logout') as HTMLButtonElement | null;
 	const btnPersonalizacion = document.getElementById('btn-personalizacion');
-	
-	const btnUsuarios = document.getElementById('btn-usuarios-registrados');
-	const badgePendientes = document.getElementById('badge-usuarios-pendientes')
-
-	btnUsuarios?.addEventListener('click', (e) => {
-		e.stopPropagation();
-		if (esModoOverlay()) {
-			cerrarSidebar();
-		}
-		window.dispatchEvent(new CustomEvent('abrir-modal-usuarios'));
-	});
-
-	window.addEventListener('actualizar-badge-pendientes', (e: Event) => {
-		const total = (e as CustomEvent).detail?.total?? 0;
-
-		if (!badgePendientes) return;
-		badgePendientes.textContent = String(total);
-		badgePendientes.classList.toggle('hidden', total <= 0);
-	});
 
 	btnPersonalizacion?.addEventListener('click', (e) => {
 		e.stopPropagation();

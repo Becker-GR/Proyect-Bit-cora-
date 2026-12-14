@@ -1,15 +1,18 @@
 ---
 import '../styles/global.css';
 import { Icon } from 'astro-icon/components';
-import { obtenerSesion } from '../lib/supabase';
-import ModalRegistro from '../components/ModalRegistro.astro';
+import ContadorDemo from '../components/ContadorDemo.astro';
+import { obtenerEstadoDemo } from '../lib/demoConfig';
 
-const user = await obtenerSesion(Astro.cookies);
-if (user) {
+const estadoDemo = obtenerEstadoDemo();
+
+if (estadoDemo.expirada) {
+	Astro.cookies.delete('demo-invitado', { path: '/' });
+} else if (Astro.cookies.get('demo-invitado')?.value === '1') {
 	return Astro.redirect('/');
 }
 
-const titulo = "Iniciar Sesión | Soporte Técnico";
+const titulo = 'Bitácora | Modo Demo';
 ---
 
 <!doctype html>
@@ -36,8 +39,6 @@ const titulo = "Iniciar Sesión | Soporte Técnico";
 	<body class="overflow-x-hidden">
 		<div class="bg-linear-to-br bg-tema-fondo via-tema-via text-slate-100 min-h-screen flex items-center justify-center p-4">
 			<div class="w-full max-w-md bg-tema-fondo/40 border border-tema/70 rounded-2xl shadow-2xl shadow-black/70 p-6 sm:p-8 backdrop-blur-sm relative overflow-hidden">
-				
-				<!-- Detalle de luz ambiental decorativo -->
 				<div class="absolute -top-24 -left-24 w-50 h-50 bg-tema-400/15 rounded-full blur-3xl pointer-events-none"></div>
 				<div class="absolute -bottom-24 -right-24 w-48 h-48 bg-tema-via/15 rounded-full blur-3xl pointer-events-none"></div>
 
@@ -47,174 +48,74 @@ const titulo = "Iniciar Sesión | Soporte Técnico";
 						<Icon name="lucide:shield-check" is:inline class="w-6 h-6" />
 					</div>
 					<h1 class="text-xl font-bold text-tema">Bitácora de Soporte</h1>
-					<p class="text-[15px] font-semibold text-slate-300 mt-1">Ingresa tus credenciales para acceder</p>
+					<p class="text-sm font-medium text-slate-300 mt-1">
+						Versión de demostración interactiva
+					</p>
 				</div>
 
-				<!-- Alerta de Error (oculta por defecto) -->
-				<div id="alerta-error" class="hidden items-center gap-2.5 p-3 mb-4 rounded-xl bg-rose-500/15 border border-rose-400/40 text-rose-300 text-xs relative z-10">
-					<Icon name="lucide:alert-circle" is:inline class="w-4 h-4 shrink-0 text-rose-400" />
-					<span id="mensaje-error">Usuario o contraseña incorrectos.</span>
-				</div>
-
-				<div id="alerta-confirmado" class="hidden items-center gap-2.5 p-3 mb-4 rounded-xl bg-emerald-400/40 text-emerald-300 text-xs relative z-10">
-					<Icon name="lucide:check-circle-2" is:inline class="w-4 h-4 shrink-0 text-emerald-400" />
-					<span>¡Correo confirmado! Ahora espere a que un administrador apruebe tu perfil para acceder</span>
-				</div>
-
-				<!-- Formulario -->
-				<form id="form-login" method="post" action="/api/auth/login" class="flex flex-col gap-4 relative z-10">
-					
-					<!-- Campo Usuario -->
-					<div class="flex flex-col gap-1.5">
-						<label for="input-email" class="text-[13px] font-semibold text-slate-300">Correo Electronico</label>
-						<div class="relative">
-							<Icon name="lucide:mail" is:inline class="w-4 h-4 text-tema absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-							<input
-								type="email"
-								id="input-email"
-								name="email"
-								required
-								autocomplete="username"
-								placeholder="guest@example.com"
-								class="w-full pl-9 pr-3 py-2 text-[13px] rounded-xl bg-tema-fondo/40 text-white placeholder:text-slate-400 border border-tema/50 focus:border-tema focus:outline-none transition-colors focus:ring-2 focus:ring-tema/30"
-							/>
+				{estadoDemo.expirada ? (
+					<div class="relative z-10 rounded-xl border border-rose-400/40 bg-rose-500/15 p-4 text-center space-y-2">
+						<div class="w-10 h-10 rounded-full bg-rose-500/20 border border-rose-400/40 flex items-center justify-center mx-auto">
+							<Icon name="lucide:timer-off" is:inline class="w-5 h-5 text-rose-300" />
 						</div>
+						<p class="text-sm font-bold text-rose-200">Demo finalizada</p>
+						<p class="text-xs text-rose-200/80 leading-relaxed">
+							El acceso temporal de 24 horas ha expirado y ya no es posible ingresar como invitado.
+						</p>
 					</div>
-
-					<!-- Campo Contraseña -->
-					<div class="flex flex-col gap-1.5">
-						<label for="input-password" class="text-[13px] font-semibold text-slate-300">Contraseña</label>
-						<div class="relative">
-							<Icon name="lucide:lock" is:inline class="w-4 h-4 text-tema absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-							<input
-								type="password"
-								id="input-password"
-								name="password"
-								required
-								autocomplete="current-password"
-								placeholder="••••••••"
-								class="w-full pl-9 pr-10 py-2 text-[14px] rounded-xl bg-tema-fondo/40 text-white placeholder:text-slate-400 border border-tema/50 focus:border-tema focus:outline-none transition-colors focus:ring-2 focus:ring-tema/30"
-							/>
-							<button
-								type="button"
-								id="btn-toggle-password"
-								class="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-tema transition-colors p-1 cursor-pointer"
-								title="Mostrar/Ocultar contraseña"
-							>
-								<Icon id="icono-ojo-abierto" name="lucide:eye" is:inline class="w-4 h-4" />
-								<Icon id="icono-ojo-cerrado" name="lucide:eye-off" is:inline class="w-4 h-4 hidden" />
-							</button>
+				) : (
+					<>
+						<!-- Aviso de modo demo -->
+						<div class="rounded-xl border border-tema/30 bg-slate-950/35 p-3.5 mb-5 text-xs text-slate-300 leading-relaxed relative z-10">
+							Explora las gráficas, filtros, paginación, temas y tarjetas con datos ficticios guardados solo en tu navegador.
 						</div>
-					</div>
 
-					<!-- Botón Entrar -->
-					<button
-						type="submit"
-						id="btn-submit"
-						class="mt-2 w-full font-bold flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-tema text-tema-fondo cursor-pointer transition-transform duration-200 hover:scale-105 active:scale-95 shadow-lg shadow-tema/20 text-sm"
-					>
-						<Icon name="lucide:log-in" is:inline class="w-4 h-4 stroke-[2.5]" />
-						<span id="texto-submit">Iniciar Sesión</span>
-					</button>
+						<!-- Error -->
+						<div id="alerta-error" class="hidden items-center gap-2.5 p-3 mb-4 rounded-xl bg-rose-500/15 border border-rose-400/40 text-rose-300 text-xs relative z-10">
+							<Icon name="lucide:alert-circle" is:inline class="w-4 h-4 shrink-0 text-rose-400" />
+							<span id="mensaje-error">No se pudo iniciar la sesión demo.</span>
+						</div>
 
-				</form>
+						<!-- Botón único de Invitado -->
+						<button
+							type="button"
+							id="btn-iniciar-invitado"
+							class="relative z-10 w-full font-bold flex items-center justify-center gap-2.5 py-3 px-4 rounded-xl bg-tema text-tema-fondo cursor-pointer transition-transform duration-200 hover:scale-[1.02] active:scale-95 shadow-lg shadow-tema/20 text-sm disabled:opacity-60 disabled:cursor-not-allowed"
+						>
+							<Icon name="lucide:user-check" is:inline class="w-4 h-4 stroke-[2.5]" />
+							<span id="texto-invitado">Iniciar como Invitado</span>
+						</button>
 
-				<div class="mt-4 pt-4 border-t border-tema/25 relative z-10 flex flex-col gap-2 text-center">
-					<p class="text-xs text-slate-400">¿Aún no tienes acceso?</p>
-					<button
-						type="button"
-						id="btn-abrir-registro"
-						class="w-full font-semibold flex items-center justify-center gap-2 py-2 px-4 rounded-xl border border-tema/50 text-tema hover:bg-tema/10 hover:border-tema cursor-pointer transition-all duration-200 hover:scale-[1.02] active:scale-95 text-xs"
-					>
-						<Icon name="lucide:user-plus" is:inline class="w-4 h-4" />
-						<span>Crear Perfil</span>
-					</button>
-				</div>
+						<ContadorDemo expiraEnMs={estadoDemo.expiraEnMs} variante="login" />
+					</>
+				)}
 			</div>
-
-			<ModalRegistro />
-
 		</div>
 
 		<script>
-			const btnToggle = document.getElementById('btn-toggle-password');
-			const inputPassword = document.getElementById('input-password') as HTMLInputElement | null;
-			const ojoAbierto = document.getElementById('icono-ojo-abierto');
-			const ojoCerrado = document.getElementById('icono-ojo-cerrado');
-
-			btnToggle?.addEventListener('click', () => {
-				if (!inputPassword) return;
-				const esPassword = inputPassword.type === 'password';
-				inputPassword.type = esPassword ? 'text' : 'password';
-				ojoAbierto?.classList.toggle('hidden', !esPassword);
-				ojoCerrado?.classList.toggle('hidden', esPassword);
-			});
-
-const formLogin = document.getElementById('form-login') as HTMLFormElement | null;
-			const inputEmail = document.getElementById('input-email') as HTMLInputElement | null;
+			const btnInvitado = document.getElementById('btn-iniciar-invitado') as HTMLButtonElement | null;
+			const textoInvitado = document.getElementById('texto-invitado');
 			const alertaError = document.getElementById('alerta-error');
 			const mensajeError = document.getElementById('mensaje-error');
-			const btnSubmit = document.getElementById('btn-submit') as HTMLButtonElement | null;
-			const textoSubmit = document.getElementById('texto-submit');
 
-			const mostrarError = (mensaje: string) => {
-				if (mensajeError) mensajeError.textContent = mensaje;
-				alertaError?.classList.remove('hidden');
-				alertaError?.classList.add('flex');
-			};
-
-			formLogin?.addEventListener('submit', async (e) => {
-				e.preventDefault();
-
-				// Asegurar type="password" al enviar para que el navegador ofrezca guardar la contraseña
-				if (inputPassword && inputPassword.type !== 'password') {
-					inputPassword.type = 'password';
-					ojoAbierto?.classList.remove('hidden');
-					ojoCerrado?.classList.add('hidden');
-				}
-
+			btnInvitado?.addEventListener('click', async () => {
 				alertaError?.classList.add('hidden');
 				alertaError?.classList.remove('flex');
-				if (btnSubmit) btnSubmit.disabled = true;
-				if (textoSubmit) textoSubmit.textContent = 'Verificando...';
+				if (btnInvitado) btnInvitado.disabled = true;
+				if (textoInvitado) textoInvitado.textContent = 'Entrando...';
 
 				try {
-					const res = await fetch('/api/auth/login', {
-						method: 'POST',
-						headers: { 'Content-Type': 'application/json' },
-						body: JSON.stringify({
-							email: inputEmail?.value ||'',
-							password: inputPassword?.value || '',
-						}),
-					});
-
-					const data = await res.json();
-
-					if (!res.ok) {
-						mostrarError(data.error || 'Correo o contraseña son incorrectos');
-						if (btnSubmit) btnSubmit.disabled = false;
-						if (textoSubmit) textoSubmit.textContent = 'Iniciar Sesión';
-						return;
-					}
-
+					const res = await fetch('/api/auth/invitado', { method: 'POST' });
+					if (!res.ok) throw new Error('No se pudo iniciar como invitado.');
 					window.location.href = '/';
-				} catch {
-					mostrarError('No se pudo conectar con el servidor.');
-					if (btnSubmit) btnSubmit.disabled = false;
-					if (textoSubmit) textoSubmit.textContent = 'Iniciar Sesión';
+				} catch (err: any) {
+					if (mensajeError) mensajeError.textContent = err?.message || 'Error de conexión.';
+					alertaError?.classList.remove('hidden');
+					alertaError?.classList.add('flex');
+					if (btnInvitado) btnInvitado.disabled = false;
+					if (textoInvitado) textoInvitado.textContent = 'Iniciar como Invitado';
 				}
 			});
-
-			document.getElementById('btn-abrir-registro')?.addEventListener('click', () => {
-				window.dispatchEvent(new CustomEvent('abrir-modal-registro'));
-			});
-
-			if (new URLSearchParams(window.location.search).get('confirmado') === '1') {
-				const alertaConfirmado = document.getElementById('alerta-confirmado');
-				alertaConfirmado?.classList.remove('hidden');
-				alertaConfirmado?.classList.add('flex');
-				window.history.replaceState({}, '', '/login');
-			}
 		</script>
 	</body>
 </html>

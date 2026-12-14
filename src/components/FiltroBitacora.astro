@@ -1,11 +1,16 @@
 ---
 import { Icon } from "astro-icon/components";
+import {
+	SUCURSALES_DEMO,
+	AREAS_DEMO,
+	TIPOS_SERVICIO_DEMO,
+} from "../data/demoCatalogo";
 
 interface Props {
 	tiposServicio?: string[];
 }
 
-const { tiposServicio = ['Mantenimiento Preventivo'] } = Astro.props;
+const { tiposServicio = [...TIPOS_SERVICIO_DEMO] } = Astro.props;
 ---
 
 <!-- Contenedor animado (Acordeón) -->
@@ -53,15 +58,9 @@ const { tiposServicio = ['Mantenimiento Preventivo'] } = Astro.props;
 			<label for="filtro-area" class="text-[11px] font-semibold text-tema/80">Área</label>
 			<select id="filtro-area" class="w-full px-3 py-1.5 text-xs rounded-xl bg-tema-fondo text-white border border-tema/50 focus:outline-none focus:border-tema cursor-pointer scheme-dark">
 				<option value="">Todas</option>
-				<option value="almacén">Almacén</option>
-				<option value="cajas">Cajas</option>
-				<option value="contabilidad">Contabilidad</option>
-				<option value="flotilla">Flotilla</option>
-				<option value="logística">Logística</option>
-				<option value="mesa de control">Mesa de Control</option>
-				<option value="rrhh">RRHH</option>
-				<option value="soporte técnico">Soporte Técnico</option>
-				<option value="ventas">Ventas</option>
+				{AREAS_DEMO.map((area) => (
+					<option value={area.toLowerCase().trim()}>{area}</option>
+				))}
 			</select>
 		</div>
 
@@ -70,12 +69,9 @@ const { tiposServicio = ['Mantenimiento Preventivo'] } = Astro.props;
 			<label for="filtro-sucursal" class="text-[11px] font-semibold text-tema/80">Sucursal</label>
 			<select id="filtro-sucursal" class="w-full px-3 py-1.5 text-xs rounded-xl bg-tema-fondo text-white border border-tema/50 focus:outline-none focus:border-tema cursor-pointer scheme-dark">
 				<option value="">Todas</option>
-				<option value="209">Suc. 209</option>
-				<option value="suc. constituyentes">Suc. Constituyentes</option>
-				<option value="suc. cedis">Suc. Cedis</option>
-				<option value="suc. r. viejo">Suc. R. Viejo</option>
-				<option value="suc. reg. 99">Suc. Reg. 99</option>
-				<option value="suc. av. colosio">Suc. AV. Colosio</option>
+				{SUCURSALES_DEMO.map((sucursal) => (
+					<option value={sucursal.toLowerCase().trim()}>{sucursal}</option>
+				))}
 			</select>
 		</div>
 

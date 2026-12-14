@@ -8,46 +8,38 @@ import TablaBitacora from '../components/TablaBitacora.astro';
 import Snackbar from '../components/Snackbar.astro';
 import VisorEvidencia from '../components/VisorEvidencia.astro';
 import ModalTema from '../components/ModalTema.astro';
-import ModalUsuarios from '../components/ModalUsuarios.astro';
 const titulo = "Bitácora | Soporte Técnico"
 const subtitulo = "Registro & Soporte de Mantenimientos de Stock."
 
-import { obtenerSesionConPerfil, obtenerPermisos, supabase } from '../lib/supabase';
+import { Icon } from 'astro-icon/components';
+import ContadorDemo from '../components/ContadorDemo.astro';
+import { obtenerEstadoDemo } from '../lib/demoConfig';
+import { TIPOS_SERVICIO_DEMO } from '../data/demoCatalogo';
 
-const sesion = await obtenerSesionConPerfil (Astro.cookies);
-if (!sesion) {
-	return Astro.redirect('/login')
+const estadoDemo = obtenerEstadoDemo();
+
+if (estadoDemo.expirada) {
+	Astro.cookies.delete('demo-invitado', { path: '/' });
+	return Astro.redirect('/login');
 }
 
-const { user, perfil } = sesion;
-const nombreUsuario = perfil.nombre;
-const puestoUsuario = perfil.puesto;
-const temaUsuario = perfil.tema || 'teal';
-const permisos = obtenerPermisos(perfil);
-const esAdmin = permisos.esAdmin;
-
-let pendientesCount = 0;
-if (esAdmin) {
-	const { count } = await supabase
-		.from('perfiles')
-		.select('*', { count: 'exact', head: true })
-		.eq('estado', 'pendiente');
-	pendientesCount = count || 0;
+if (Astro.cookies.get('demo-invitado')?.value !== '1') {
+	return Astro.redirect('/login');
 }
 
-const { data: tiposData } = await supabase
-	.from('tipos_servicio')
-	.select('nombre')
-	.order('nombre', { ascending: true });
-
-const tiposServicio =
-	tiposData && tiposData.length > 0
-		? tiposData.map((t) => t.nombre)
-		: ['Mantenimiento Preventivo'];
+const nombreUsuario = 'Invitado';
+const puestoUsuario = 'Modo Demo';
+const permisos = {
+	esAdmin: false,
+	puedeCrear: true,
+	puedeEditar: true,
+	puedeEliminar: true,
+};
+const tiposServicio = [...TIPOS_SERVICIO_DEMO];
 ---
 
 <!doctype html>
-<html lang="es" data-tema={temaUsuario !== 'teal' ? temaUsuario : undefined}>
+<html lang="es">
 	<head>
 		<meta charset="utf-8" />
 		<meta name="viewport" content="width=device-width" />
@@ -55,10 +47,13 @@ const tiposServicio =
 		<link rel="icon" href="/favicon.ico" />
 		<meta name="generator" content={Astro.generator} />
 		<title>{titulo}</title>
-		<script is:inline define:vars={{ temaUsuario }}>
+		<script is:inline>
 			(function () {
 				try {
-					localStorage.setItem('tema-bitacora', temaUsuario);
+					var tema = localStorage.getItem('tema-bitacora');
+					if (tema === 'ambar' || tema === 'rosa' || tema === 'esmeralda' || tema === 'violeta' || tema === 'rubi') {
+						document.documentElement.dataset.tema = tema;
+					}
 				} catch (e) {}
 			})();
 		</script>
@@ -69,26 +64,44 @@ const tiposServicio =
 			<SidebarIzquierdo
 				nombre={nombreUsuario}
 				puesto={puestoUsuario}
-				avatarUrl={perfil.avatar_url || ''}
-				esAdmin={esAdmin}
-				pendientesCount={pendientesCount}
+				avatarUrl=""
+				esAdmin={false}
+				pendientesCount={0}
 			/>
 
 			<SidebarDerecho
 				tiposServicio={tiposServicio}
-				puedeAgregarTipo={permisos.puedeCrear}
+				puedeAgregarTipo={false}
 			/>
 			
 			<main id="main-content" class="mx-auto w-full max-w-5xl xl:max-w-7xl 2xl:max-w-1520px px-1 sm:px-4">
-				<header class="border-b border-tema/50 pt-11 md:pt-0 pb-1 2xl:pb-2">
-					<h1 class="font-bold pb-1 text-center text-[19px] 2xl:text-2xl text-tema">{titulo}</h1>
-					<p class="font-semibold text-sm 2xl:text-base text-slate-300 text-center">{subtitulo}</p>
+				<header class="relative border-b border-tema/50 pt-11 md:pt-1 pb-2.5 2xl:pb-3">
+					<div class="text-center md:px-44 lg:px-52">
+						<div class="inline-flex items-center justify-center gap-2.5 flex-wrap pb-1">
+							<h1 class="font-bold text-[19px] 2xl:text-2xl text-tema leading-tight">{titulo}</h1>
+							<span class="px-2.5 py-0.5 text-[11px] font-extrabold tracking-wider uppercase rounded-full bg-white/10 border border-white/20 text-white shadow-sm">
+								DEMO
+							</span>
+						</div>
+						<p class="font-semibold text-sm 2xl:text-base text-slate-300">{subtitulo}</p>
+					</div>
+
+					<div class="md:absolute md:right-0 md:top-1/2 md:-translate-y-1/2 flex justify-center">
+						<ContadorDemo expiraEnMs={estadoDemo.expiraEnMs} variante="header" />
+					</div>
 				</header>
+
+				<div class="mt-2.5 mb-1 flex items-center justify-center md:justify-start gap-2.5 rounded-xl border border-white/10 bg-slate-950/35 px-3 py-2 text-xs text-slate-300 leading-snug">
+					<Icon name="lucide:info" is:inline class="w-4 h-4 shrink-0 text-tema" />
+					<span>
+						Estás explorando una versión de demostración. Los registros y las imágenes son ilustrativos y no corresponden a operaciones reales.
+					</span>
+				</div>
 
 				<TarjetasMetricas />
 
 				<TablaBitacora
-					usuarioId={user.id}
+					usuarioId="invitado"
 					nombreUsuario={nombreUsuario}
 					permisos={permisos}
 					tiposServicio={tiposServicio}
@@ -101,8 +114,6 @@ const tiposServicio =
 			<VisorEvidencia />
 
 			<ModalTema />
-
-			{esAdmin && <ModalUsuarios usuarioActualId={user.id}/>}
 		</div>
 
 	</body>
