@@ -199,6 +199,11 @@ contenedor?.addEventListener('click', (e) => {
 
 		const getSlot = (slot: string) =>
 			tarjetaEnEdicion?.querySelector(`[data-slot="${slot}"]`)?.textContent?.trim() || '';
+		const getSlotOpcional = (slot: string) => {
+			const el = tarjetaEnEdicion?.querySelector<HTMLElement>(`[data-slot="${slot}"]`);
+			if (!el || el.dataset.vacio === '1') return '';
+			return el.textContent?.trim() || '';
+		};
 
 		const fechaTexto = getSlot('fecha');
 		const fechaInput = document.querySelector<HTMLInputElement>('input[name="fecha"]');
@@ -211,10 +216,10 @@ contenedor?.addEventListener('click', (e) => {
 		const inputModelo = document.getElementById('input-modelo') as HTMLInputElement | null;
 		const inputSerie = document.getElementById('input-serie') as HTMLInputElement | null;
 
-		if (inputPersona) inputPersona.value = getSlot('persona');
+		if (inputPersona) inputPersona.value = getSlotOpcional('persona');
 		if (inputModelo) inputModelo.value = getSlot('marcaModelo');
 		if (inputDescripcion) inputDescripcion.value = tarjeta.dataset.descripcion || '';
-		if (inputSerie) inputSerie.value = getSlot('serie');
+		if (inputSerie) inputSerie.value = getSlotOpcional('serie');
 
 		setDropdownVal('sucursal', getSlot('sucursal'));
 		setDropdownVal('area', getSlot('area'));
@@ -263,8 +268,18 @@ btnConfirmar?.addEventListener('click', async () => {
 
 	const descripcion = (document.getElementById('input-descripcion') as HTMLTextAreaElement | null)?.value.trim() || '';
 
-	if (Object.values(registro).some((valor) => !valor)) {
-		mostrarSnackbar('Por favor completa todos los campos antes de confirmar.', 'error');
+	const camposObligatorios = [
+		registro.fecha,
+		registro.sucursal,
+		registro.area,
+		registro.tipoEquipo,
+		registro.marcaModelo,
+		registro.tipoServicio,
+		registro.estatus,
+	];
+
+	if (camposObligatorios.some((valor) => !valor)) {
+		mostrarSnackbar('Por favor completa los campos obligatorios antes de confirmar.', 'error');
 		return;
 	}
 

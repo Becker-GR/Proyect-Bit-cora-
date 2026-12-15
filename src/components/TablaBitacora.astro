@@ -265,6 +265,8 @@ const columnasOrdenables = [
 					: { badge: 'border-amber-400/40 bg-amber-400/10 text-amber-300', dot: 'bg-amber-400' };
 
 				const tieneDescripcion = Boolean(reg.descripcion && reg.descripcion.trim());
+				const personaTexto = reg.trabajador_asignado?.trim() || '';
+				const serieTexto = reg.num_serie?.trim() || '';
 				const esPropio = esDuenoRegistro(reg, usuarioId, nombreUsuario);
 				const puedeEditarFila = permisos.esAdmin || (permisos.puedeEditar && esPropio);
 				const puedeEliminarFila = permisos.esAdmin || (permisos.puedeEliminar && esPropio);
@@ -287,7 +289,13 @@ const columnasOrdenables = [
 
 							<div class="flex items-center gap-1.5 text-[12px] 2xl:text-xs text-slate-400 mt-0.5 font-semibold">
 								<Icon name="lucide:users" is:inline class="w-3.5 h-3.5 text-emerald-300 shrink-0" />
-								<span data-slot="persona" class="truncate">{reg.trabajador_asignado}</span>
+								<span
+									data-slot="persona"
+									data-vacio={personaTexto ? undefined : '1'}
+									class={`truncate ${personaTexto ? '' : 'italic text-slate-400/80'}`}
+								>
+									{personaTexto || 'Desconocido'}
+								</span>
 							</div>
 
 							<div class="flex items-center gap-1.5 text-[11px] 2xl:text-xs text-slate-300 mt-0.5 font-semibold">
@@ -315,7 +323,16 @@ const columnasOrdenables = [
 
 								<div class="flex items-center gap-1.5 text-[12px] 2xl:text-xs text-slate-400 mt-0.5">
 									<Icon name="lucide:barcode" is:inline class="w-3.5 h-3.5 text-sky-400 shrink-0" />
-									<span class="truncate">S/N <span data-slot="serie" class="text-slate-300">{reg.num_serie}</span></span>
+									<span class="truncate">
+										S/N{' '}
+										<span
+											data-slot="serie"
+											data-vacio={serieTexto ? undefined : '1'}
+											class={serieTexto ? 'text-slate-300' : 'text-slate-400/80 italic'}
+										>
+											{serieTexto || 'Sin datos'}
+										</span>
+									</span>
 								</div>
 							</div>
 						</div>

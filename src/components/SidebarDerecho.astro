@@ -1,5 +1,6 @@
 ---
 import { Icon } from 'astro-icon/components';
+import { SUCURSALES } from '../lib/sucursales';
 
 interface Props {
 	tiposServicio?: string[];
@@ -95,12 +96,9 @@ const {
 							<Icon name="lucide:chevron-down" class="w-4 h-4 text-tema transition-transform duration-200 group-open:rotate-180" />
 						</summary>
 						<div class="absolute left-0 right-0 mt-1.5 z-50 bg-tema-fondo border border-tema/50 rounded-xl shadow-xl shadow-black/80 py-1 overflow-hidden backdrop-blur-md max-h-48 overflow-y-auto">
-							<button type="button" class="w-full text-left px-3 py-1.5 text-xs text-slate-200 hover:bg-tema/20 hover:text-tema transition-colors cursor-pointer dropdown-option" data-value="209">Suc. 209</button>
-							<button type="button" class="w-full text-left px-3 py-1.5 text-xs text-slate-200 hover:bg-tema/20 hover:text-tema transition-colors cursor-pointer dropdown-option" data-value="Suc. Constituyentes">Suc. Constituyentes</button>
-							<button type="button" class="w-full text-left px-3 py-1.5 text-xs text-slate-200 hover:bg-tema/20 hover:text-tema transition-colors cursor-pointer dropdown-option" data-value="Suc. Cedis">Suc. Cedis</button>
-							<button type="button" class="w-full text-left px-3 py-1.5 text-xs text-slate-200 hover:bg-tema/20 hover:text-tema transition-colors cursor-pointer dropdown-option" data-value="Suc. R. Viejo">Suc. R. Viejo</button>
-							<button type="button" class="w-full text-left px-3 py-1.5 text-xs text-slate-200 hover:bg-tema/20 hover:text-tema transition-colors cursor-pointer dropdown-option" data-value="Suc. Reg. 99">Suc. Reg. 99</button>
-							<button type="button" class="w-full text-left px-3 py-1.5 text-xs text-slate-200 hover:bg-tema/20 hover:text-tema transition-colors cursor-pointer dropdown-option" data-value="Suc. AV. Colosio">Suc. AV. Colosio</button>
+							{SUCURSALES.map((suc) => (
+								<button type="button" class="w-full text-left px-3 py-1.5 text-xs text-slate-200 hover:bg-tema/20 hover:text-tema transition-colors cursor-pointer dropdown-option" data-value={suc.value}>{suc.label}</button>
+							))}
 						</div>
 					</details>
 
@@ -130,7 +128,7 @@ const {
 						<input
 							type="text"
 							id="input-persona"
-							placeholder="Trabajador asignado"
+							placeholder="Trabajador asignado (Opcional)"
 							class="w-full pl-9 pr-3 py-1.5 text-sm rounded-xl bg-tema-fondo text-white placeholder:text-slate-400 border border-tema/50 focus:outline-none focus:border-tema"
 						/>
 					</div>
@@ -172,7 +170,7 @@ const {
 						<input
 							type="text"
 							id="input-serie"
-							placeholder="Num. de Serie"
+							placeholder="Num. de Serie (Opcional)"
 							class="w-full pl-9 pr-3 py-1.5 text-sm rounded-xl bg-tema-fondo text-white placeholder:text-slate-400 border border-tema/50 focus:outline-none focus:border-tema"
 						/>
 					</div>

@@ -1,5 +1,6 @@
 ---
 import { Icon } from "astro-icon/components";
+import { SUCURSALES } from "../lib/sucursales";
 
 interface Props {
 	tiposServicio?: string[];
@@ -70,12 +71,9 @@ const { tiposServicio = ['Mantenimiento Preventivo'] } = Astro.props;
 			<label for="filtro-sucursal" class="text-[11px] font-semibold text-tema/80">Sucursal</label>
 			<select id="filtro-sucursal" class="w-full px-3 py-1.5 text-xs rounded-xl bg-tema-fondo text-white border border-tema/50 focus:outline-none focus:border-tema cursor-pointer scheme-dark">
 				<option value="">Todas</option>
-				<option value="209">Suc. 209</option>
-				<option value="suc. constituyentes">Suc. Constituyentes</option>
-				<option value="suc. cedis">Suc. Cedis</option>
-				<option value="suc. r. viejo">Suc. R. Viejo</option>
-				<option value="suc. reg. 99">Suc. Reg. 99</option>
-				<option value="suc. av. colosio">Suc. AV. Colosio</option>
+				{SUCURSALES.map((suc) => (
+					<option value={suc.value.toLowerCase()}>{suc.label}</option>
+				))}
 			</select>
 		</div>
 
@@ -133,7 +131,7 @@ const { tiposServicio = ['Mantenimiento Preventivo'] } = Astro.props;
 	const aplicarFiltros = (reiniciarPagina = true) => {
 		const fEquipo = selectEquipo?.value.toLowerCase().trim() || '';
 		const fArea = selectArea?.value.toLowerCase().trim() || '';
-		const fSucursal = selectSucursal?.value.toLowerCase().trim() || '';
+		const fSucursal = normalizar(selectSucursal?.value || '');
 		const fServicio = selectServicio?.value.toLowerCase().trim() || '';
 		const termino = normalizar(inputBuscar?.value || '');
 
@@ -154,7 +152,7 @@ const { tiposServicio = ['Mantenimiento Preventivo'] } = Astro.props;
 			const coincideEstatus = !vistaEstatusActiva || getSlot('estatusTexto').includes(vistaEstatusActiva);
 			const coincideEquipo = !fEquipo || getSlot('tipoEquipo').includes(fEquipo);
 			const coincideArea = !fArea || getSlot('area') === fArea;
-			const coincideSucursal = !fSucursal || getSlot('sucursal').includes(fSucursal);
+			const coincideSucursal = !fSucursal || normalizar(getSlot('sucursal')).includes(fSucursal);
 			const coincideServicio = !fServicio || getSlot('tipoServicio') === fServicio;
 
 			const textoTarjeta = normalizar(

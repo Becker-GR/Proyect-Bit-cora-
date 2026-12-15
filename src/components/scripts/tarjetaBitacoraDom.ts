@@ -61,13 +61,29 @@ export const llenarTarjeta = (
 		if (el) el.textContent = texto;
 	};
 
+	const setSlotOpcional = (slot: string, valor: string, respaldo: string, claseValor?: string) => {
+		const el = objetivo.querySelector<HTMLElement>(`[data-slot="${slot}"]`);
+		if (!el) return;
+		const limpio = valor.trim();
+		el.textContent = limpio || respaldo;
+		if (limpio) {
+			delete el.dataset.vacio;
+			el.classList.remove('italic', 'text-slate-400/80');
+			if (claseValor) el.classList.add(claseValor);
+		} else {
+			el.dataset.vacio = '1';
+			el.classList.add('italic', 'text-slate-400/80');
+			if (claseValor) el.classList.remove(claseValor);
+		}
+	};
+
 	setSlot('fecha', registro.fecha);
 	setSlot('sucursal', registro.sucursal);
 	setSlot('area', registro.area);
-	setSlot('persona', registro.persona);
+	setSlotOpcional('persona', registro.persona, 'Desconocido');
 	setSlot('tipoEquipo', registro.tipoEquipo);
 	setSlot('marcaModelo', registro.marcaModelo);
-	setSlot('serie', registro.serie);
+	setSlotOpcional('serie', registro.serie, 'Sin datos', 'text-slate-300');
 	setSlot('tipoServicio', registro.tipoServicio);
 	setSlot('estatusTexto', registro.estatus);
 

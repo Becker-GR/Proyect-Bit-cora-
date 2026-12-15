@@ -96,10 +96,10 @@ export const POST: APIRoute = async ({ request, cookies }) => {
 		const fecha = formData.get('fecha')?.toString() || '';
 		const sucursal = formData.get('sucursal')?.toString() || '';
 		const area = formData.get('area')?.toString() || '';
-		const persona = formData.get('persona')?.toString() || '';
+		const persona = formData.get('persona')?.toString().trim() || null;
 		const tipoEquipo = formData.get('tipoEquipo')?.toString() || '';
 		const marcaModelo = formData.get('marcaModelo')?.toString() || '';
-		const serie = formData.get('serie')?.toString() || '';
+		const serie = formData.get('serie')?.toString().trim() || null;
 		const tipoServicio = formData.get('tipoServicio')?.toString() || '';
 		const descripcion = formData.get('descripcion')?.toString().trim() || null;
 		const estatus = formData.get('estatus')?.toString() || 'Pendiente';
@@ -202,10 +202,14 @@ export const PUT: APIRoute = async ({ request, cookies }) => {
 		if (formData.has('fecha')) updates.fecha = formData.get('fecha')?.toString();
 		if (formData.has('sucursal')) updates.sucursal = formData.get('sucursal')?.toString();
 		if (formData.has('area')) updates.area = formData.get('area')?.toString();
-		if (formData.has('persona')) updates.trabajador_asignado = formData.get('persona')?.toString();
+		if (formData.has('persona')) {
+			updates.trabajador_asignado = formData.get('persona')?.toString().trim() || null;
+		}
 		if (formData.has('tipoEquipo')) updates.tipo_equipo = formData.get('tipoEquipo')?.toString();
 		if (formData.has('marcaModelo')) updates.marca_modelo = formData.get('marcaModelo')?.toString();
-		if (formData.has('serie')) updates.num_serie = formData.get('serie')?.toString();
+		if (formData.has('serie')) {
+			updates.num_serie = formData.get('serie')?.toString().trim() || null;
+		}
 		if (formData.has('tipoServicio')) updates.tipo_servicio = formData.get('tipoServicio')?.toString();
 		if (formData.has('estatus')) updates.estatus = formData.get('estatus')?.toString();
 		if (formData.has('descripcion')) {
