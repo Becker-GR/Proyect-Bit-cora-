@@ -9,6 +9,7 @@ import Snackbar from '../components/Snackbar.astro';
 import VisorEvidencia from '../components/VisorEvidencia.astro';
 import ModalTema from '../components/ModalTema.astro';
 import ModalUsuarios from '../components/ModalUsuarios.astro';
+import ModalReporteWord from '../components/ModalReporteWord.astro';
 const titulo = "Bitácora | Soporte Técnico"
 const subtitulo = "Registro & Soporte de Mantenimientos de Stock."
 
@@ -103,6 +104,8 @@ const tiposServicio =
 			<ModalTema />
 
 			{esAdmin && <ModalUsuarios usuarioActualId={user.id}/>}
+
+			{esAdmin && <ModalReporteWord nombreUsuario={nombreUsuario} />}
 		</div>
 
 	</body>

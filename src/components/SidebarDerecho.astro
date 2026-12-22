@@ -272,68 +272,123 @@ const {
 				></textarea>
 			 </div>
 
-			<!-- Campo de Evidencia Fotográfica -->
+			<!-- Campo de Evidencia Fotográfica (hasta 2 fotos opcionales) -->
 			<div class="flex flex-col gap-1.5 pt-1">
 				<span class="text-[11px] font-semibold text-tema/80 uppercase tracking-wider">
-					Evidencia Fotográfica <span class="text-slate-400 font-normal normal-case">(Opcional)</span>
+					Evidencia Fotográfica <span class="text-slate-400 font-normal normal-case">(Opcional, hasta 2 fotos)</span>
 				</span>
 
-				<div class="relative flex flex-wrap items-center gap-3">
-					<!-- Input oculto visualmente pero accesible por teclado -->
-					<input
-						type="file"
-						id="input-foto"
-						name="evidencia_foto"
-						accept="image/*"
-						class="sr-only peer"
-					/>
-
-					<!-- Botón para seleccionar archivo -->
-					<label
-						for="input-foto"
-						id="label-subir-foto"
-						class="shrink-0 flex items-center gap-2 px-3 py-1.5 rounded-xl border border-dashed border-tema/60 hover:border-tema bg-tema/5 hover:bg-tema/10 text-tema text-xs font-medium cursor-pointer transition-colors peer-focus-visible:ring-2 peer-focus-visible:ring-tema peer-focus-visible:ring-offset-2 peer-focus-visible:ring-offset-tema-fondo"
-					>
-						<Icon name="lucide:image-plus" class="w-4 h-4" aria-hidden="true" />
-						<span id="texto-subir-foto">Subir imagen</span>
-					</label>
-
-					<!-- Previsualización -->
-					<div
-						id="preview-foto-box"
-						class="hidden items-center gap-2.5 min-w-0 bg-tema-fondo px-2.5 py-1.5 rounded-xl border border-tema/40"
-					>
-						<button
-							type="button"
-							id="btn-ver-preview"
-							class="group relative w-11 h-11 shrink-0 rounded-lg overflow-hidden border border-tema/50 hover:border-tema cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tema"
-							title="Ver vista previa en grande"
-							aria-label="Ver vista previa en grande"
+				<div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+					<!-- Foto 1 -->
+					<div class="relative flex flex-col gap-2">
+						<input
+							type="file"
+							id="input-foto"
+							name="evidencia_foto"
+							accept="image/*"
+							class="sr-only peer"
+						/>
+						<label
+							for="input-foto"
+							id="label-subir-foto"
+							class="flex items-center justify-center gap-2 px-3 py-1.5 rounded-xl border border-dashed border-tema/60 hover:border-tema bg-tema/5 hover:bg-tema/10 text-tema text-xs font-medium cursor-pointer transition-colors peer-focus-visible:ring-2 peer-focus-visible:ring-tema peer-focus-visible:ring-offset-2 peer-focus-visible:ring-offset-tema-fondo"
 						>
-							<img
-								id="img-preview"
-								alt="Vista previa de la evidencia"
-								class="w-full h-full object-cover transition-transform duration-200 group-hover:scale-110"
-							/>
-							<span class="absolute inset-0 bg-black/45 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center text-white">
-								<Icon name="lucide:zoom-in" class="w-4 h-4" aria-hidden="true" />
-							</span>
-						</button>
+							<Icon name="lucide:image-plus" class="w-4 h-4" aria-hidden="true" />
+							<span id="texto-subir-foto">Subir foto 1</span>
+						</label>
 
-						<div class="min-w-0 flex flex-col">
-							<span id="nombre-foto" class="text-xs text-slate-200 font-medium truncate max-w-36"></span>
-							<span class="text-[10px] text-tema/80">Clic en la foto para ampliar</span>
+						<div
+							id="preview-foto-box"
+							class="hidden items-center gap-2 min-w-0 bg-tema-fondo px-2 py-1.5 rounded-xl border border-tema/40"
+						>
+							<button
+								type="button"
+								id="btn-ver-preview"
+								class="group relative w-10 h-10 shrink-0 rounded-lg overflow-hidden border border-tema/50 hover:border-tema cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tema"
+								title="Ver vista previa en grande"
+								aria-label="Ver vista previa foto 1"
+							>
+								<img
+									id="img-preview"
+									alt="Vista previa foto 1"
+									class="w-full h-full object-cover transition-transform duration-200 group-hover:scale-110"
+								/>
+								<span class="absolute inset-0 bg-black/45 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center text-white">
+									<Icon name="lucide:zoom-in" class="w-3.5 h-3.5" aria-hidden="true" />
+								</span>
+							</button>
+
+							<div class="min-w-0 flex-1 flex flex-col">
+								<span id="nombre-foto" class="text-[11px] text-slate-200 font-medium truncate"></span>
+								<span class="text-[10px] text-tema/80">Foto 1 • Ampliar</span>
+							</div>
+
+							<button
+								type="button"
+								id="btn-quitar-foto"
+								class="p-1 shrink-0 text-slate-400 hover:text-rose-400 transition-colors cursor-pointer rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400"
+								title="Quitar foto 1"
+								aria-label="Quitar foto 1"
+							>
+								<Icon name="lucide:trash-2" class="w-3.5 h-3.5" aria-hidden="true" />
+							</button>
 						</div>
+					</div>
 
-						<button
-							type="button"
-							id="btn-quitar-foto"
-							class="p-1 shrink-0 text-slate-400 hover:text-rose-400 transition-colors cursor-pointer rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400"
-							title="Quitar foto"
-							aria-label="Quitar foto"
+					<!-- Foto 2 -->
+					<div class="relative flex flex-col gap-2">
+						<input
+							type="file"
+							id="input-foto-2"
+							name="evidencia_foto_2"
+							accept="image/*"
+							class="sr-only peer"
+						/>
+						<label
+							for="input-foto-2"
+							id="label-subir-foto-2"
+							class="flex items-center justify-center gap-2 px-3 py-1.5 rounded-xl border border-dashed border-tema/60 hover:border-tema bg-tema/5 hover:bg-tema/10 text-tema text-xs font-medium cursor-pointer transition-colors peer-focus-visible:ring-2 peer-focus-visible:ring-tema peer-focus-visible:ring-offset-2 peer-focus-visible:ring-offset-tema-fondo"
 						>
-							<Icon name="lucide:trash-2" class="w-3.5 h-3.5" aria-hidden="true" />
-						</button>
+							<Icon name="lucide:image-plus" class="w-4 h-4" aria-hidden="true" />
+							<span id="texto-subir-foto-2">Subir foto 2</span>
+						</label>
+
+						<div
+							id="preview-foto-box-2"
+							class="hidden items-center gap-2 min-w-0 bg-tema-fondo px-2 py-1.5 rounded-xl border border-tema/40"
+						>
+							<button
+								type="button"
+								id="btn-ver-preview-2"
+								class="group relative w-10 h-10 shrink-0 rounded-lg overflow-hidden border border-tema/50 hover:border-tema cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tema"
+								title="Ver vista previa en grande"
+								aria-label="Ver vista previa foto 2"
+							>
+								<img
+									id="img-preview-2"
+									alt="Vista previa foto 2"
+									class="w-full h-full object-cover transition-transform duration-200 group-hover:scale-110"
+								/>
+								<span class="absolute inset-0 bg-black/45 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center text-white">
+									<Icon name="lucide:zoom-in" class="w-3.5 h-3.5" aria-hidden="true" />
+								</span>
+							</button>
+
+							<div class="min-w-0 flex-1 flex flex-col">
+								<span id="nombre-foto-2" class="text-[11px] text-slate-200 font-medium truncate"></span>
+								<span class="text-[10px] text-tema/80">Foto 2 • Ampliar</span>
+							</div>
+
+							<button
+								type="button"
+								id="btn-quitar-foto-2"
+								class="p-1 shrink-0 text-slate-400 hover:text-rose-400 transition-colors cursor-pointer rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400"
+								title="Quitar foto 2"
+								aria-label="Quitar foto 2"
+							>
+								<Icon name="lucide:trash-2" class="w-3.5 h-3.5" aria-hidden="true" />
+							</button>
+						</div>
 					</div>
 				</div>
 			</div>

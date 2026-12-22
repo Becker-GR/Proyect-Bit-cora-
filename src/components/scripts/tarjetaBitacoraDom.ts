@@ -14,7 +14,9 @@ interface DatosLlenadoTarjeta {
 	registro: RegistroBitacoraForm;
 	descripcion: string;
 	fotoActualDataUrl: string;
+	foto2ActualDataUrl?: string;
 	evidenciaUrl?: string | null;
+	evidenciaUrl2?: string | null;
 	perfilTecnico?: string | null;
 	esNueva: boolean;
 }
@@ -54,7 +56,7 @@ const CLAVES_EQUIPO: Array<[string, string]> = [
  */
 export const llenarTarjeta = (
 	objetivo: ParentNode,
-	{ registro, descripcion, fotoActualDataUrl, evidenciaUrl, perfilTecnico, esNueva }: DatosLlenadoTarjeta
+	{ registro, descripcion, fotoActualDataUrl, foto2ActualDataUrl = '', evidenciaUrl, evidenciaUrl2, perfilTecnico, esNueva }: DatosLlenadoTarjeta
 ) => {
 	const setSlot = (slot: string, texto: string) => {
 		const el = objetivo.querySelector(`[data-slot="${slot}"]`);
@@ -117,19 +119,30 @@ export const llenarTarjeta = (
 		dotEl.className = `w-1.5 h-1.5 rounded-full ${estilo.dot}`;
 	}
 
-	const evidenciaEl = objetivo.querySelector<HTMLElement>('[data-slot="evidencia"]');
-	if (evidenciaEl) {
-		const urlFinal = evidenciaUrl || fotoActualDataUrl;
-		if (urlFinal) {
-			evidenciaEl.innerHTML = `<img src="${urlFinal}" alt="Evidencia" loading="lazy" class="w-full h-full object-cover" />`;
-		} else {
-			evidenciaEl.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-tema/80"><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg>`;
-		}
-	}
+	const url1 = evidenciaUrl ?? fotoActualDataUrl ?? '';
+	const url2 = evidenciaUrl2 ?? foto2ActualDataUrl ?? '';
+	const urlPrincipal = url1 || url2;
+	const tieneDos = Boolean(url1 && url2);
 
 	const tarjetaEl = objetivo instanceof HTMLElement ? objetivo : objetivo.querySelector<HTMLElement>('.tarjeta-registro');
 	if (tarjetaEl) {
 		tarjetaEl.dataset.descripcion = descripcion;
+		tarjetaEl.dataset.evidencia1 = url1;
+		tarjetaEl.dataset.evidencia2 = url2;
+	}
+
+	const evidenciaEl = objetivo.querySelector<HTMLElement>('[data-slot="evidencia"]');
+	if (evidenciaEl) {
+		if (urlPrincipal) {
+			const badge = tieneDos
+				? `<span class="absolute bottom-0 right-0 px-1 py-px text-[9px] font-extrabold leading-tight rounded-tl-md bg-slate-950/90 text-tema border-t border-l border-tema/50">+1</span>`
+				: '';
+			evidenciaEl.innerHTML = `<img src="${urlPrincipal}" alt="Evidencia" loading="lazy" class="w-full h-full object-cover" />${badge}`;
+			evidenciaEl.title = tieneDos ? 'Ver 2 evidencias fotográficas' : 'Ver evidencia fotográfica';
+		} else {
+			evidenciaEl.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-tema/80"><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg>`;
+			evidenciaEl.title = 'Sin evidencia';
+		}
 	}
 
 	const btnDesc = objetivo.querySelector<HTMLElement>('.btn-ver-descripcion');

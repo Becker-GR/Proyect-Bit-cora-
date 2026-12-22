@@ -1,6 +1,7 @@
 import { inicializarConfirmacionBorrado, type MostrarSnackbarFn } from './borradoBitacora';
 import { inicializarPopoverServicio } from './tiposServicioEditor';
 import { llenarTarjeta, type RegistroBitacoraForm } from './tarjetaBitacoraDom';
+import { inicializarEvidenciasEditor } from './evidenciasEditor';
 
 // Listas Desplegables
 const allDropdown = document.querySelectorAll<HTMLDetailsElement>('.custom-dropdown');
@@ -71,59 +72,8 @@ const btnConfirmar = document.getElementById('btn-confirmar');
 const contenedor = document.getElementById('contenedor-registros');
 let tarjetaEnEdicion: HTMLElement | null = null;
 
-// Control de Evidencia Fotográfica
-const inputFoto = document.getElementById('input-foto') as HTMLInputElement | null;
-const previewFotoBox = document.getElementById('preview-foto-box');
-const imgPreview = document.getElementById('img-preview') as HTMLImageElement | null;
-const nombreFoto = document.getElementById('nombre-foto');
-const btnQuitarFoto = document.getElementById('btn-quitar-foto');
-const btnVerPreview = document.getElementById('btn-ver-preview');
-let fotoActualDataUrl: string = '';
-
-const limpiarFoto = () => {
-	fotoActualDataUrl = '';
-	if (inputFoto) inputFoto.value = '';
-	if (imgPreview) imgPreview.src = '';
-	if (nombreFoto) nombreFoto.textContent = '';
-	previewFotoBox?.classList.remove('flex');
-	previewFotoBox?.classList.add('hidden');
-};
-
-inputFoto?.addEventListener('change', () => {
-	const file = inputFoto.files?.[0];
-	if (!file) return;
-
-	const reader = new FileReader();
-	reader.onload = (e) => {
-		fotoActualDataUrl = (e.target?.result as string) || '';
-		if (imgPreview) imgPreview.src = fotoActualDataUrl;
-		if (nombreFoto) nombreFoto.textContent = file.name;
-		previewFotoBox?.classList.remove('hidden');
-		previewFotoBox?.classList.add('flex');
-	};
-	reader.readAsDataURL(file);
-});
-
-btnQuitarFoto?.addEventListener('click', (e) => {
-	e.preventDefault();
-	limpiarFoto();
-});
-
-btnVerPreview?.addEventListener('click', () => {
-	const src = fotoActualDataUrl || imgPreview?.src || '';
-	if (!src) return;
-
-	const nombre = nombreFoto?.textContent?.trim() || 'Imagen seleccionada';
-	window.dispatchEvent(
-		new CustomEvent('abrir-visor-evidencia', {
-			detail: {
-				src,
-				titulo: 'Vista previa de evidencia',
-				subtitulo: `${nombre} • Sin guardar aún`,
-			},
-		})
-	);
-});
+// Control de Evidencia Fotográfica (hasta 2 fotos)
+const { limpiarFotos, cargarDesdeTarjeta, prepararFormData, obtenerDataUrls } = inicializarEvidenciasEditor();
 
 const { cerrarPopoverServicio } = inicializarPopoverServicio({
 	onSeleccionarTipo: (nombre) => setDropdownVal('tipoServicio', nombre),
@@ -132,7 +82,7 @@ const { cerrarPopoverServicio } = inicializarPopoverServicio({
 
 const resetEditor = () => {
 	tarjetaEnEdicion = null;
-	limpiarFoto();
+	limpiarFotos();
 	cerrarPopoverServicio();
 
 	formEditor?.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>('input, textarea').forEach((el) => (el.value = ''));
@@ -227,16 +177,7 @@ contenedor?.addEventListener('click', (e) => {
 		setDropdownVal('tipoServicio', getSlot('tipoServicio'));
 		setDropdownVal('estatus', getSlot('estatusTexto'));
 
-		const imgExistente = tarjetaEnEdicion?.querySelector<HTMLImageElement>('[data-slot="evidencia"] img');
-		if (imgExistente && imgExistente.src) {
-			fotoActualDataUrl = imgExistente.src;
-			if (imgPreview) imgPreview.src = fotoActualDataUrl;
-			if (nombreFoto) nombreFoto.textContent = 'Foto adjunta';
-			previewFotoBox?.classList.remove('hidden');
-			previewFotoBox?.classList.add('flex');
-		} else {
-			limpiarFoto();
-		}
+		cargarDesdeTarjeta(tarjetaEnEdicion);
 
 		abrirModal('Editar Registro');
 		return;
@@ -295,12 +236,8 @@ btnConfirmar?.addEventListener('click', async () => {
 	formData.append('tipoServicio', registro.tipoServicio);
 	formData.append('estatus', registro.estatus);
 
-	const archivoFoto = inputFoto?.files?.[0];
-	if (archivoFoto) {
-		formData.append('foto', archivoFoto);
-	} else if (tarjetaEnEdicion && !fotoActualDataUrl) {
-		formData.append('eliminarFoto', 'true');
-	}
+	prepararFormData(formData, Boolean(tarjetaEnEdicion));
+	const [foto1DataUrl, foto2DataUrl] = obtenerDataUrls();
 
 	const btnTextoOriginal = btnConfirmar.innerHTML;
 	btnConfirmar.textContent = 'Guardando...';
@@ -318,8 +255,10 @@ btnConfirmar?.addEventListener('click', async () => {
 			llenarTarjeta(tarjetaEnEdicion, {
 				registro,
 				descripcion,
-				fotoActualDataUrl,
+				fotoActualDataUrl: foto1DataUrl,
+				foto2ActualDataUrl: foto2DataUrl,
 				evidenciaUrl: resData.data?.evidencia_url,
+				evidenciaUrl2: resData.data?.evidencia_url_2,
 				perfilTecnico: resData.data?.perfil_tecnico,
 				esNueva: false,
 			});
@@ -340,8 +279,10 @@ btnConfirmar?.addEventListener('click', async () => {
 				llenarTarjeta(clone, {
 					registro,
 					descripcion,
-					fotoActualDataUrl,
+					fotoActualDataUrl: foto1DataUrl,
+					foto2ActualDataUrl: foto2DataUrl,
 					evidenciaUrl: resData.data?.evidencia_url,
+					evidenciaUrl2: resData.data?.evidencia_url_2,
 					perfilTecnico: resData.data?.perfil_tecnico,
 					esNueva: true,
 				});

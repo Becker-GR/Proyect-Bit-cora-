@@ -21,6 +21,12 @@ import { Icon } from "astro-icon/components";
             </div>
 
             <div class="flex items-center gap-1.5 shrink-0">
+                <span
+                    id="visor-contador"
+                    class="hidden px-2 py-0.5 rounded-full text-[11px] font-bold bg-tema/15 border border-tema/40 text-tema"
+                >
+                    1 / 2
+                </span>
                 <a
                     id="visor-link-original"
                     href="#"
@@ -42,13 +48,33 @@ import { Icon } from "astro-icon/components";
             </div>
         </div>
 
-        <div class="w-full rounded-xl bg-[#090f1a] border border-tema/20 flex items-center justify-center overflow-hidden p-1">
+        <div class="relative w-full rounded-xl bg-[#090f1a] border border-tema/20 flex items-center justify-center overflow-hidden p-1">
+            <button
+                type="button"
+                id="btn-visor-anterior"
+                class="hidden absolute left-2 top-1/2 -translate-y-1/2 z-10 p-2 rounded-full bg-slate-950/80 border border-tema/50 text-tema hover:bg-tema hover:text-tema-fondo transition-colors cursor-pointer shadow-lg"
+                title="Foto anterior"
+                aria-label="Foto anterior"
+            >
+                <Icon name="lucide:chevron-left" class="w-5 h-5" />
+            </button>
+
             <img
                 id="visor-img"
                 src=""
                 alt="Vista previa de evidencia"
                 class="max-h-[70vh] w-auto rounded-lg object-contain select-none"
             />
+
+            <button
+                type="button"
+                id="btn-visor-siguiente"
+                class="hidden absolute right-2 top-1/2 -translate-y-1/2 z-10 p-2 rounded-full bg-slate-950/80 border border-tema/50 text-tema hover:bg-tema hover:text-tema-fondo transition-colors cursor-pointer shadow-lg"
+                title="Foto siguiente"
+                aria-label="Foto siguiente"
+            >
+                <Icon name="lucide:chevron-right" class="w-5 h-5" />
+            </button>
         </div>
     </div>
 </div>
@@ -59,18 +85,47 @@ import { Icon } from "astro-icon/components";
 	const visorImg = document.getElementById('visor-img') as HTMLImageElement | null;
 	const visorTitulo = document.getElementById('visor-titulo');
 	const visorSubtitulo = document.getElementById('visor-subtitulo');
+	const visorContador = document.getElementById('visor-contador');
 	const visorLink = document.getElementById('visor-link-original') as HTMLAnchorElement | null;
 	const btnCerrarVisor = document.getElementById('btn-cerrar-visor');
+	const btnAnterior = document.getElementById('btn-visor-anterior');
+	const btnSiguiente = document.getElementById('btn-visor-siguiente');
 	const contenedorRegistros = document.getElementById('contenedor-registros');
 
-	const abrirVisor = (src: string, titulo: string, subtitulo: string) => {
-		if (visorImg) visorImg.src = src;
-		if (visorTitulo) visorTitulo.textContent = titulo;
-		if (visorSubtitulo) visorSubtitulo.textContent = subtitulo;
+	let imagenesActuales: string[] = [];
+	let indiceActual = 0;
+
+	const renderizarImagenActual = () => {
+		const src = imagenesActuales[indiceActual] || '';
+		if (visorImg && src) visorImg.src = src;
 		if (visorLink) {
 			visorLink.href = src;
-			visorLink.classList.toggle('hidden', src.startsWith('data:'));
+			visorLink.classList.toggle('hidden', !src || src.startsWith('data:'));
 		}
+
+		const varias = imagenesActuales.length > 1;
+		btnAnterior?.classList.toggle('hidden', !varias);
+		btnSiguiente?.classList.toggle('hidden', !varias);
+		if (visorContador) {
+			visorContador.classList.toggle('hidden', !varias);
+			visorContador.textContent = `${indiceActual + 1} / ${imagenesActuales.length}`;
+		}
+	};
+
+	const cambiarImagen = (delta: number) => {
+		if (imagenesActuales.length <= 1) return;
+		indiceActual = (indiceActual + delta + imagenesActuales.length) % imagenesActuales.length;
+		renderizarImagenActual();
+	};
+
+	const abrirVisor = (imagenes: string[], titulo: string, subtitulo: string, indiceInicial = 0) => {
+		imagenesActuales = imagenes.filter(Boolean);
+		if (imagenesActuales.length === 0) return;
+
+		indiceActual = Math.min(Math.max(0, indiceInicial), imagenesActuales.length - 1);
+		if (visorTitulo) visorTitulo.textContent = titulo;
+		if (visorSubtitulo) visorSubtitulo.textContent = subtitulo;
+		renderizarImagenActual();
 
 		visor?.classList.remove('opacity-0', 'pointer-events-none');
 		visor?.classList.add('opacity-100');
@@ -91,18 +146,23 @@ import { Icon } from "astro-icon/components";
 		const cajaEvidencia = target.closest<HTMLElement>('[data-slot="evidencia"]');
 		if (!cajaEvidencia) return;
 
-		const img = cajaEvidencia.querySelector<HTMLImageElement>('img');
-		if (!img || !img.src) return; // Ignora las filas que solo tienen el ícono vacío
-
 		const tarjeta = cajaEvidencia.closest<HTMLElement>('.tarjeta-registro');
+		const urlsTarjeta = [tarjeta?.dataset.evidencia1 || '', tarjeta?.dataset.evidencia2 || ''].filter(Boolean);
+		const img = cajaEvidencia.querySelector<HTMLImageElement>('img');
+		const imagenes = urlsTarjeta.length > 0 ? urlsTarjeta : img?.src ? [img.src] : [];
+
+		if (imagenes.length === 0) return;
+
 		const modelo = tarjeta?.querySelector('[data-slot="marcaModelo"]')?.textContent?.trim() || 'Evidencia Fotográfica';
 		const serie = tarjeta?.querySelector('[data-slot="serie"]')?.textContent?.trim() || '';
 		const fecha = tarjeta?.querySelector('[data-slot="fecha"]')?.textContent?.trim() || '';
 
 		const subtitulo = [serie ? `S/N ${serie}` : '', fecha].filter(Boolean).join(' • ');
-		abrirVisor(img.src, modelo, subtitulo);
+		abrirVisor(imagenes, modelo, subtitulo, 0);
 	});
 
+	btnAnterior?.addEventListener('click', () => cambiarImagen(-1));
+	btnSiguiente?.addEventListener('click', () => cambiarImagen(1));
 	btnCerrarVisor?.addEventListener('click', cerrarVisor);
 
 	visor?.addEventListener('click', (e) => {
@@ -110,15 +170,17 @@ import { Icon } from "astro-icon/components";
 	});
 
 	document.addEventListener('keydown', (e) => {
-		if (e.key === 'Escape' && visor?.classList.contains('opacity-100')) {
-			cerrarVisor();
-		}
+		if (!visor?.classList.contains('opacity-100')) return;
+		if (e.key === 'Escape') cerrarVisor();
+		if (e.key === 'ArrowLeft') cambiarImagen(-1);
+		if (e.key === 'ArrowRight') cambiarImagen(1);
 	});
 
 	window.addEventListener('abrir-visor-evidencia', (e: Event) => {
-		const { src, titulo, subtitulo } = (e as CustomEvent).detail || {};
-		if (src) {
-			abrirVisor(src, titulo || 'Vista previa de evidencia', subtitulo || '');
+		const { src, imagenes, indiceInicial, titulo, subtitulo } = (e as CustomEvent).detail || {};
+		const lista = Array.isArray(imagenes) && imagenes.length > 0 ? imagenes : src ? [src] : [];
+		if (lista.length > 0) {
+			abrirVisor(lista, titulo || 'Vista previa de evidencia', subtitulo || '', indiceInicial || 0);
 		}
 	});
 </script>

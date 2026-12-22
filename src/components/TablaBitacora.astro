@@ -219,7 +219,7 @@ const columnasOrdenables = [
 					</div>
 
 					<div class="flex justify-center">
-						<div data-slot="evidencia" class="w-9 h-9 2xl:w-10 2xl:h-10 rounded-lg border border-tema/40 bg-tema-950/60 flex items-center justify-center overflow-hidden cursor-pointer hover:border-tema transition-colors shadow-sm">
+						<div data-slot="evidencia" class="relative w-9 h-9 2xl:w-10 2xl:h-10 rounded-lg border border-tema/40 bg-tema-950/60 flex items-center justify-center overflow-hidden cursor-pointer hover:border-tema transition-colors shadow-sm">
 							<Icon name="lucide:image" is:inline class="w-4 h-4 2xl:w-5 2xl:h-5 text-tema/80" />
 						</div>
 					</div>
@@ -267,6 +267,10 @@ const columnasOrdenables = [
 				const tieneDescripcion = Boolean(reg.descripcion && reg.descripcion.trim());
 				const personaTexto = reg.trabajador_asignado?.trim() || '';
 				const serieTexto = reg.num_serie?.trim() || '';
+				const evidencia1 = reg.evidencia_url?.trim() || '';
+				const evidencia2 = reg.evidencia_url_2?.trim() || '';
+				const evidenciaPrincipal = evidencia1 || evidencia2;
+				const tieneDosEvidencias = Boolean(evidencia1 && evidencia2);
 				const esPropio = esDuenoRegistro(reg, usuarioId, nombreUsuario);
 				const puedeEditarFila = permisos.esAdmin || (permisos.puedeEditar && esPropio);
 				const puedeEliminarFila = permisos.esAdmin || (permisos.puedeEliminar && esPropio);
@@ -276,6 +280,8 @@ const columnasOrdenables = [
 						class={`tarjeta-registro grid grid-cols-[90px_1.2fr_1.5fr_1.2fr_115px_68px_102px] 2xl:grid-cols-[110px_1.2fr_1.6fr_1.3fr_130px_72px_112px] gap-4 items-center px-5 py-2 2xl:px-6 2xl:py-3 rounded-2xl border border-tema/40 bg-tema-fondo/50 hover:border-tema hover:bg-tema-fondo/80 transition-all duration-200${index >= 5 ? ' hidden' : ''}`}
 						data-id={reg.id}
 						data-descripcion={reg.descripcion || ''}
+						data-evidencia1={evidencia1}
+						data-evidencia2={evidencia2}
 					>
 						<div>
 							<span data-slot="fecha" class="text-slate-200 font-medium text-sm 2xl:text-sm">{reg.fecha}</span>
@@ -374,9 +380,20 @@ const columnasOrdenables = [
 						</div>
 
 						<div class="flex justify-center">
-							<div data-slot="evidencia" class="w-9 h-9 2xl:w-10 2xl:h-10 rounded-lg border border-tema/40 bg-tema-950/60 flex items-center justify-center overflow-hidden cursor-pointer hover:border-tema transition-colors shadow-sm">
-								{reg.evidencia_url ? (
-									<img src={reg.evidencia_url} alt="Evidencia" loading="lazy" class="w-full h-full object-cover" />
+							<div
+								data-slot="evidencia"
+								class="relative w-9 h-9 2xl:w-10 2xl:h-10 rounded-lg border border-tema/40 bg-tema-950/60 flex items-center justify-center overflow-hidden cursor-pointer hover:border-tema transition-colors shadow-sm"
+								title={tieneDosEvidencias ? 'Ver 2 evidencias fotográficas' : evidenciaPrincipal ? 'Ver evidencia fotográfica' : 'Sin evidencia'}
+							>
+								{evidenciaPrincipal ? (
+									<>
+										<img src={evidenciaPrincipal} alt="Evidencia" loading="lazy" class="w-full h-full object-cover" />
+										{tieneDosEvidencias && (
+											<span class="absolute bottom-0 right-0 px-1 py-px text-[9px] font-extrabold leading-tight rounded-tl-md bg-slate-950/90 text-tema border-t border-l border-tema/50">
+												+1
+											</span>
+										)}
+									</>
 								) : (
 									<Icon name="lucide:image" is:inline class="w-4 h-4 2xl:w-5 2xl:h-5 text-tema/80" />
 								)}

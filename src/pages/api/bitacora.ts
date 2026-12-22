@@ -82,6 +82,30 @@ export const GET: APIRoute = async ({ cookies }) => {
 	});
 };
 
+const subirEvidencia = async (foto: File | null): Promise<string | null> => {
+	if (!foto || foto.size <= 0 || !foto.name) return null;
+
+	const extension = foto.name.split('.').pop() || 'jpg';
+	const nombreArchivo = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}.${extension}`;
+
+	const { data: uploadData, error: uploadError } = await supabase.storage
+		.from('evidencias')
+		.upload(nombreArchivo, foto, {
+			contentType: foto.type,
+			upsert: true,
+		});
+
+	if (uploadError || !uploadData) {
+		if (uploadError) console.error('Error subiendo imagen a bucket evidencias:', uploadError);
+		return null;
+	}
+
+	const { data: urlData } = supabase.storage
+		.from('evidencias')
+		.getPublicUrl(nombreArchivo);
+	return urlData.publicUrl;
+};
+
 export const POST: APIRoute = async ({ request, cookies }) => {
 	try {
 		const { user, perfil, permisos, errorResponse } = await verificarAcceso(cookies);
@@ -108,29 +132,12 @@ export const POST: APIRoute = async ({ request, cookies }) => {
 			user?.email?.split('@')[0] ||
 			'Admin TI';
 
-		let evidencia_url: string | null = null;
 		const foto = formData.get('foto') as File | null;
-
-		if (foto && foto.size > 0 && foto.name) {
-			const extension = foto.name.split('.').pop() || 'jpg';
-			const nombreArchivo = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}.${extension}`;
-
-			const { data: uploadData, error: uploadError } = await supabase.storage
-				.from('evidencias')
-				.upload(nombreArchivo, foto, {
-					contentType: foto.type,
-					upsert: true,
-				});
-
-			if (!uploadError && uploadData) {
-				const { data: urlData } = supabase.storage
-					.from('evidencias')
-					.getPublicUrl(nombreArchivo);
-				evidencia_url = urlData.publicUrl;
-			} else if (uploadError) {
-				console.error('Error subiendo imagen a bucket evidencias:', uploadError);
-			}
-		}
+		const foto2 = formData.get('foto2') as File | null;
+		const [evidencia_url, evidencia_url_2] = await Promise.all([
+			subirEvidencia(foto),
+			subirEvidencia(foto2),
+		]);
 
 		const { data, error } = await supabase
 			.from('bitacora')
@@ -149,6 +156,7 @@ export const POST: APIRoute = async ({ request, cookies }) => {
 					perfil_tecnico: perfilTecnico,
 					user_id: user?.id || null,
 					evidencia_url,
+					evidencia_url_2,
 				},
 			])
 			.select()
@@ -218,25 +226,19 @@ export const PUT: APIRoute = async ({ request, cookies }) => {
 		if (formData.has('perfilTecnico')) updates.perfil_tecnico = formData.get('perfilTecnico')?.toString();
 
 		const foto = formData.get('foto') as File | null;
-		if (foto && foto.size > 0 && foto.name) {
-			const extension = foto.name.split('.').pop() || 'jpg';
-			const nombreArchivo = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}.${extension}`;
-
-			const { data: uploadData, error: uploadError } = await supabase.storage
-				.from('evidencias')
-				.upload(nombreArchivo, foto, {
-					contentType: foto.type,
-					upsert: true,
-				});
-
-			if (!uploadError && uploadData) {
-				const { data: urlData } = supabase.storage
-					.from('evidencias')
-					.getPublicUrl(nombreArchivo);
-				updates.evidencia_url = urlData.publicUrl;
-			}
+		const urlFoto1 = await subirEvidencia(foto);
+		if (urlFoto1) {
+			updates.evidencia_url = urlFoto1;
 		} else if (formData.get('eliminarFoto') === 'true') {
 			updates.evidencia_url = null;
+		}
+
+		const foto2 = formData.get('foto2') as File | null;
+		const urlFoto2 = await subirEvidencia(foto2);
+		if (urlFoto2) {
+			updates.evidencia_url_2 = urlFoto2;
+		} else if (formData.get('eliminarFoto2') === 'true') {
+			updates.evidencia_url_2 = null;
 		}
 
 		const { data, error } = await supabase

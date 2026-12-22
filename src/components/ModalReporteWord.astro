@@ -1,0 +1,287 @@
+---
+import { Icon } from 'astro-icon/components';
+import { SUCURSALES } from '../lib/sucursales';
+
+interface Props {
+	nombreUsuario?: string;
+}
+
+const { nombreUsuario = 'Admin TI' } = Astro.props;
+---
+
+<div
+	id="modal-reporte-word"
+	class="fixed inset-0 z-115 flex items-center justify-center bg-black/70 backdrop-blur-md p-3 sm:p-5 opacity-0 pointer-events-none transition-opacity duration-200"
+	role="dialog"
+	aria-modal="true"
+	aria-hidden="true"
+	aria-labelledby="rw-titulo-modal"
+>
+	<div
+		id="modal-reporte-word-contenido"
+		class="w-full max-w-3xl max-h-[92vh] flex flex-col rounded-2xl border border-tema/60 bg-tema-fondo/95 shadow-2xl shadow-black/80 text-white transform scale-95 transition-transform duration-200 overflow-hidden"
+	>
+		<!-- Header -->
+		<div class="flex items-center justify-between gap-3 px-5 py-3.5 border-b border-tema/35 shrink-0">
+			<div class="flex items-center gap-3 min-w-0">
+				<div class="w-9 h-9 rounded-xl bg-tema/15 border border-tema/45 flex items-center justify-center text-tema shrink-0">
+					<Icon name="lucide:file-text" is:inline class="w-5 h-5" />
+				</div>
+				<div class="min-w-0">
+					<h2 id="rw-titulo-modal" class="text-sm sm:text-base font-bold text-tema truncate">
+						Exportar Reporte Mensual (Word)
+					</h2>
+					<p class="text-[11px] text-slate-300 truncate">
+						Elige los registros a incluir y ajusta el contenido antes de descargar el .docx
+					</p>
+				</div>
+			</div>
+
+			<button
+				type="button"
+				id="rw-btn-cerrar"
+				class="p-1.5 rounded-xl text-slate-400 hover:text-tema hover:bg-tema/10 transition-colors cursor-pointer shrink-0"
+				title="Cerrar"
+				aria-label="Cerrar modal"
+			>
+				<Icon name="lucide:x" is:inline class="w-5 h-5" />
+			</button>
+		</div>
+
+		<!-- Tabs -->
+		<div class="flex items-center gap-2 px-5 pt-3 pb-2 border-b border-tema/20 shrink-0">
+			<button
+				type="button"
+				data-rw-tab="registros"
+				class="rw-tab flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold border border-tema bg-tema/15 text-tema cursor-pointer transition-colors"
+			>
+				<Icon name="lucide:list-checks" is:inline class="w-3.5 h-3.5" />
+				<span>1. Registros</span>
+			</button>
+			<button
+				type="button"
+				data-rw-tab="contenido"
+				class="rw-tab flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-semibold border border-tema/30 bg-slate-950/30 text-slate-300 hover:border-tema/60 hover:text-tema cursor-pointer transition-colors"
+			>
+				<Icon name="lucide:file-pen-line" is:inline class="w-3.5 h-3.5" />
+				<span>2. Encabezado y textos</span>
+			</button>
+		</div>
+
+		<!-- Cuerpo desplazable -->
+		<div class="flex-1 overflow-y-auto px-5 py-4 min-h-0">
+			<!-- Panel 1: Selector de registros -->
+			<section id="rw-panel-registros" class="flex flex-col gap-3">
+				<!-- Filtros -->
+				<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+					<div class="flex flex-col gap-1">
+						<label for="rw-filtro-mes" class="text-[11px] font-semibold text-tema/80">Mes / Año</label>
+						<select
+							id="rw-filtro-mes"
+							class="w-full px-2.5 py-1.5 text-xs rounded-xl bg-tema-fondo text-white border border-tema/45 focus:outline-none focus:border-tema cursor-pointer scheme-dark"
+						>
+							<option value="">Todos los meses</option>
+						</select>
+					</div>
+
+					<div class="flex flex-col gap-1">
+						<label for="rw-filtro-sucursal" class="text-[11px] font-semibold text-tema/80">Sucursal</label>
+						<select
+							id="rw-filtro-sucursal"
+							class="w-full px-2.5 py-1.5 text-xs rounded-xl bg-tema-fondo text-white border border-tema/45 focus:outline-none focus:border-tema cursor-pointer scheme-dark"
+						>
+							<option value="">Todas</option>
+							{SUCURSALES.map((suc) => (
+								<option value={suc.value}>{suc.label}</option>
+							))}
+						</select>
+					</div>
+
+					<div class="flex flex-col gap-1">
+						<label for="rw-filtro-estatus" class="text-[11px] font-semibold text-tema/80">Estatus</label>
+						<select
+							id="rw-filtro-estatus"
+							class="w-full px-2.5 py-1.5 text-xs rounded-xl bg-tema-fondo text-white border border-tema/45 focus:outline-none focus:border-tema cursor-pointer scheme-dark"
+						>
+							<option value="">Todos</option>
+							<option value="concluido">Concluido</option>
+							<option value="en_proceso">En Proceso</option>
+							<option value="pendiente">Pendiente</option>
+						</select>
+					</div>
+
+					<div class="flex flex-col gap-1">
+						<label for="rw-buscar" class="text-[11px] font-semibold text-tema/80">Buscar</label>
+						<div class="relative">
+							<Icon name="lucide:search" is:inline class="w-3.5 h-3.5 text-tema/80 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+							<input
+								type="search"
+								id="rw-buscar"
+								placeholder="Equipo, área, serie..."
+								autocomplete="off"
+								class="w-full pl-8 pr-2.5 py-1.5 text-xs rounded-xl bg-slate-950/50 text-white placeholder:text-slate-400 border border-tema/45 focus:outline-none focus:border-tema"
+							/>
+						</div>
+					</div>
+				</div>
+
+				<!-- Barra de acciones rápidas -->
+				<div class="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-xl bg-slate-950/35 border border-tema/25 text-xs">
+					<span id="rw-contador" class="font-semibold text-tema">0 registros seleccionados</span>
+					<div class="flex items-center gap-2">
+						<button
+							type="button"
+							id="rw-btn-sel-visibles"
+							class="px-2.5 py-1 rounded-lg bg-tema/15 border border-tema/45 text-tema hover:bg-tema/25 font-semibold cursor-pointer transition-colors"
+						>
+							Seleccionar visibles
+						</button>
+						<button
+							type="button"
+							id="rw-btn-limpiar"
+							class="px-2.5 py-1 rounded-lg bg-slate-800/70 border border-white/15 text-slate-300 hover:text-rose-300 hover:border-rose-400/40 font-semibold cursor-pointer transition-colors"
+						>
+							Limpiar
+						</button>
+					</div>
+				</div>
+
+				<!-- Lista de checkboxes -->
+				<div
+					id="rw-lista-registros"
+					class="flex flex-col gap-1.5 max-h-[42vh] overflow-y-auto pr-1"
+				></div>
+
+				<div
+					id="rw-lista-vacia"
+					class="hidden py-8 text-center text-xs text-slate-400 rounded-xl border border-dashed border-tema/30 bg-slate-950/25"
+				>
+					No hay registros que coincidan con estos filtros.
+				</div>
+			</section>
+
+			<!-- Panel 2: Encabezado y textos editables -->
+			<section id="rw-panel-contenido" class="hidden flex-col gap-3.5">
+				<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+					<div class="flex flex-col gap-1">
+						<label for="rw-empresa" class="text-[11px] font-semibold text-tema/80">Empresa</label>
+						<input
+							type="text"
+							id="rw-empresa"
+							value="Aceros Medina"
+							class="w-full px-3 py-1.5 text-xs rounded-xl bg-slate-950/50 text-white border border-tema/45 focus:outline-none focus:border-tema"
+						/>
+					</div>
+
+					<div class="flex flex-col gap-1">
+						<label for="rw-autor" class="text-[11px] font-semibold text-tema/80">De (Autor)</label>
+						<input
+							type="text"
+							id="rw-autor"
+							value={nombreUsuario}
+							class="w-full px-3 py-1.5 text-xs rounded-xl bg-slate-950/50 text-white border border-tema/45 focus:outline-none focus:border-tema"
+						/>
+					</div>
+
+					<div class="flex flex-col gap-1">
+						<label for="rw-area" class="text-[11px] font-semibold text-tema/80">Área</label>
+						<input
+							type="text"
+							id="rw-area"
+							value="Soporte Técnico / Sistemas (TI)"
+							class="w-full px-3 py-1.5 text-xs rounded-xl bg-slate-950/50 text-white border border-tema/45 focus:outline-none focus:border-tema"
+						/>
+					</div>
+
+					<div class="flex flex-col gap-1">
+						<label for="rw-periodo" class="text-[11px] font-semibold text-tema/80">Periodo</label>
+						<input
+							type="text"
+							id="rw-periodo"
+							placeholder="Ej. Noviembre 2026 (del 1 al 30 de noviembre de 2026)"
+							class="w-full px-3 py-1.5 text-xs rounded-xl bg-slate-950/50 text-white placeholder:text-slate-400 border border-tema/45 focus:outline-none focus:border-tema"
+						/>
+					</div>
+				</div>
+
+				<div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-tema/20">
+					<span class="text-[11px] text-slate-300">
+						Los textos se generan automáticamente con los registros marcados y puedes editarlos aquí:
+					</span>
+					<button
+						type="button"
+						id="rw-btn-regenerar"
+						class="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-tema/15 border border-tema/45 text-tema hover:bg-tema/25 text-[11px] font-semibold cursor-pointer transition-colors"
+					>
+						<Icon name="lucide:refresh-cw" is:inline class="w-3 h-3" />
+						<span>Regenerar textos</span>
+					</button>
+				</div>
+
+				<div class="flex flex-col gap-1">
+					<label for="rw-resumen" class="text-[11px] font-semibold text-tema/80">1.- Resumen General</label>
+					<textarea
+						id="rw-resumen"
+						rows="4"
+						class="w-full px-3 py-2 text-xs rounded-xl bg-slate-950/50 text-white border border-tema/45 focus:outline-none focus:border-tema resize-y leading-relaxed"
+					></textarea>
+				</div>
+
+				<div class="flex flex-col gap-1">
+					<label for="rw-diagnostico" class="text-[11px] font-semibold text-tema/80">3.- Diagnóstico sobre Fallas</label>
+					<textarea
+						id="rw-diagnostico"
+						rows="3"
+						class="w-full px-3 py-2 text-xs rounded-xl bg-slate-950/50 text-white border border-tema/45 focus:outline-none focus:border-tema resize-y leading-relaxed"
+					></textarea>
+				</div>
+
+				<div class="flex flex-col gap-1">
+					<label for="rw-conclusion" class="text-[11px] font-semibold text-tema/80">5.- Conclusión</label>
+					<textarea
+						id="rw-conclusion"
+						rows="4"
+						class="w-full px-3 py-2 text-xs rounded-xl bg-slate-950/50 text-white border border-tema/45 focus:outline-none focus:border-tema resize-y leading-relaxed"
+					></textarea>
+				</div>
+
+				<div class="flex items-start gap-2 rounded-xl border border-tema/25 bg-slate-950/35 px-3 py-2 text-[11px] text-slate-300">
+					<Icon name="lucide:info" is:inline class="w-4 h-4 text-tema shrink-0 mt-0.5" />
+					<span>
+						Las tablas <strong>2.- Resumen de Actividades Realizadas</strong> y <strong>4.- Evidencia Fotográfica (Evidencia 1 y 2)</strong> se construyen automáticamente en el Word con los datos y fotos reales de Supabase.
+					</span>
+				</div>
+			</section>
+		</div>
+
+		<!-- Footer fijo -->
+		<div class="flex flex-wrap items-center justify-between gap-3 px-5 py-3 border-t border-tema/30 bg-slate-950/35 shrink-0">
+			<span id="rw-resumen-footer" class="text-xs text-slate-300 font-medium">
+				0 registros • 0 evidencias
+			</span>
+
+			<div class="flex items-center gap-2">
+				<button
+					type="button"
+					id="rw-btn-cancelar"
+					class="px-4 py-2 rounded-xl text-xs font-bold bg-rose-500/20 text-rose-200 hover:bg-rose-500/30 border border-rose-400/40 cursor-pointer transition-colors"
+				>
+					Cancelar
+				</button>
+				<button
+					type="button"
+					id="rw-btn-generar"
+					disabled
+					class="flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold bg-tema text-tema-fondo hover:opacity-90 cursor-pointer transition-transform active:scale-95 disabled:opacity-45 disabled:pointer-events-none shadow-lg shadow-tema/20"
+				>
+					<Icon name="lucide:file-down" is:inline class="w-4 h-4" />
+					<span id="rw-texto-generar">Generar Word (.docx)</span>
+				</button>
+			</div>
+		</div>
+	</div>
+</div>
+
+<script>
+	import './scripts/reporteWordModal';
+</script>
