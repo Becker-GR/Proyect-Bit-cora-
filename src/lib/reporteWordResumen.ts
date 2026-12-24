@@ -281,10 +281,15 @@ export const generarDiagnosticoFallas = (registros: RegistroReporte[]): string =
 		const serv = (reg.tipo_servicio || 'intervención técnica').trim();
 		const modelo = (reg.marca_modelo || 'equipo').trim();
 		const desc = (reg.descripcion || '').trim();
-		return desc ? `${serv} en ${modelo} (${desc})` : `${serv} en ${modelo}`;
+		return desc ? `${serv} en ${modelo} — ${desc}` : `${serv} en ${modelo}`;
 	});
 
-	return `Se registraron ${noPreventivos.length} ${noPreventivos.length === 1 ? 'intervención distinta' : 'intervenciones distintas'} al mantenimiento preventivo: ${unirListaNatural(detalles)}. Agrega aquí las causas de falla o resultados de pruebas si deseas documentarlos.`;
+	const encabezado =
+		noPreventivos.length === 1
+			? 'Se registró 1 intervención distinta al mantenimiento preventivo'
+			: `Se registraron ${noPreventivos.length} intervenciones distintas al mantenimiento preventivo`;
+
+	return `${encabezado}: ${unirListaNatural(detalles)}.`;
 };
 
 export const generarConclusion = (registros: RegistroReporte[], periodoCorto: string): string => {

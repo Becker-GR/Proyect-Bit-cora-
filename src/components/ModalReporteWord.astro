@@ -232,7 +232,8 @@ const { nombreUsuario = 'Admin TI' } = Astro.props;
 					<textarea
 						id="rw-diagnostico"
 						rows="3"
-						class="w-full px-3 py-2 text-xs rounded-xl bg-slate-950/50 text-white border border-tema/45 focus:outline-none focus:border-tema resize-y leading-relaxed"
+						placeholder="Agrega aquí las causas de falla o resultados de pruebas si deseas documentarlos."
+						class="w-full px-3 py-2 text-xs rounded-xl bg-slate-950/50 text-white placeholder:text-slate-400 border border-tema/45 focus:outline-none focus:border-tema resize-y leading-relaxed"
 					></textarea>
 				</div>
 
@@ -248,7 +249,7 @@ const { nombreUsuario = 'Admin TI' } = Astro.props;
 				<div class="flex items-start gap-2 rounded-xl border border-tema/25 bg-slate-950/35 px-3 py-2 text-[11px] text-slate-300">
 					<Icon name="lucide:info" is:inline class="w-4 h-4 text-tema shrink-0 mt-0.5" />
 					<span>
-						Las tablas <strong>2.- Resumen de Actividades Realizadas</strong> y <strong>4.- Evidencia Fotográfica (Evidencia 1 y 2)</strong> se construyen automáticamente en el Word con los datos y fotos reales de Supabase.
+						Las tablas <strong>2.- Resumen de Actividades Realizadas</strong> y <strong>4.- Evidencia Fotográfica</strong> se construyen automáticamente en el Word con los datos y fotos reales de Supabase (la columna <strong>Evidencia 2</strong> aparece solo cuando algún registro tiene doble foto).
 					</span>
 				</div>
 			</section>

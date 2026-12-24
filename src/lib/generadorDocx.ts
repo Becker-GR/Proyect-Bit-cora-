@@ -340,8 +340,11 @@ export const generarDocxBuffer = async (
 		],
 	});
 
-	// Anchos de tabla 4 (Evidencia Fotográfica)
-	const colEvid = [5160, 2580, 2580];
+	// Anchos de tabla 4 (Evidencia Fotográfica: 3 columnas solo si hay registros con doble foto)
+	const haySegundaFoto = registros.some(
+		(reg) => Boolean((reg.evidencia_url || '').trim() && (reg.evidencia_url_2 || '').trim())
+	);
+	const colEvid = haySegundaFoto ? [5160, 2580, 2580] : [6840, 3480];
 	const tablaEvidencias = new Table({
 		width: { size: ANCHO_TOTAL_TWIPS, type: WidthType.DXA },
 		layout: TableLayoutType.FIXED,
@@ -350,11 +353,16 @@ export const generarDocxBuffer = async (
 			new TableRow({
 				tableHeader: true,
 				cantSplit: true,
-				children: [
-					crearCeldaHeader('Fecha, equipo y servicio', colEvid[0]),
-					crearCeldaHeader('Evidencia 1', colEvid[1]),
-					crearCeldaHeader('Evidencia 2', colEvid[2]),
-				],
+				children: haySegundaFoto
+					? [
+							crearCeldaHeader('Fecha, equipo y servicio', colEvid[0]),
+							crearCeldaHeader('Evidencia 1', colEvid[1]),
+							crearCeldaHeader('Evidencia 2', colEvid[2]),
+					  ]
+					: [
+							crearCeldaHeader('Fecha, equipo y servicio', colEvid[0]),
+							crearCeldaHeader('Evidencia', colEvid[1]),
+					  ],
 			}),
 			...registros.map((reg, idx) => {
 				const fondo = idx % 2 === 1 ? FONDO_ALT : 'FFFFFF';
@@ -421,6 +429,13 @@ export const generarDocxBuffer = async (
 					})
 				);
 
+				const celdasImagen = haySegundaFoto
+					? [
+							crearCeldaImagen(img1, colEvid[1], fondo),
+							crearCeldaImagen(img2, colEvid[2], fondo),
+					  ]
+					: [crearCeldaImagen(img1 !== 'vacia' ? img1 : img2, colEvid[1], fondo)];
+
 				return new TableRow({
 					cantSplit: true,
 					children: [
@@ -432,8 +447,7 @@ export const generarDocxBuffer = async (
 							margins: { top: 100, bottom: 100, left: 140, right: 120 },
 							children: parrafosInfo,
 						}),
-						crearCeldaImagen(img1, colEvid[1], fondo),
-						crearCeldaImagen(img2, colEvid[2], fondo),
+						...celdasImagen,
 					],
 				});
 			}),
